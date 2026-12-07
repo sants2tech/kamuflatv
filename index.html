@@ -1581,7 +1581,7 @@ button,a,.card,.epg-row,.pepg-row{ -webkit-tap-highlight-color:transparent; }
         <span class="epg-count-badge" id="epgCount">0 canais</span>
       </h2>
       <div class="epg-grid-container">
-        <div class="epg-header"><span>CANAL</span><span>PROGRAMAÇÃO ATUAL · <span id="epgSourceStatus">Carregando guia...</span></span></div>
+        <div class="epg-header"><span>CANAL</span><span>PROGRAMAÇÃO ATUAL · <span id="epgSourceStatus">Lista Xtream</span></span></div>
         <div id="epgList" class="epg-list"></div>
       </div>
     </section>
@@ -2129,7 +2129,6 @@ function setNav(view,fromBack=false){
   const previous=state.view==='search'&&searchReturnState?searchReturnState:{view:state.view,categoryId:state.categoryId};
   if(!fromBack&&previous.view!==view)appNavHistory.push({view:previous.view,categoryId:previous.categoryId||null});
   state.view = view;
-  if(view === 'canais' && !externalEPG && !externalEPGLoading){ loadExternalEPG().then(() => { if(state.view === 'canais' && externalEPG) loadEPGGrid(); }); }
   if(view==='kids' && !cache.kids.loaded){
     cache.kids.loading=true;
     ['filmes','series','canais'].forEach(source=>{if(!cache[source].loaded&&!cache[source].loading){cache[source].loading=true;loadSectionData(source).then(()=>{cache[source].loading=false;refreshKidsCache();if(state.view===source)loadView();});}});
@@ -2359,231 +2358,14 @@ function loadView(){
   render();
 }
 
-let externalEPG = null;
-let externalEPGLoading = false;
-let externalEPGMap = null;
-let externalEPGPromise = null;
-let externalChannelDB = new Map();
-let channelRegistry = window.KTVChannelRegistry ? window.KTVChannelRegistry.build([]) : null;
 let epgRenderToken = 0;
-
-function normalizeChannelName(name){
-  return window.KTVChannelRegistry ? window.KTVChannelRegistry.normalize(name) : String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*(hd|fhd|sd|4k|uhd|\+)\s*$/i, '').replace(/\s+/g, ' ').trim();
-}
-
-function parseXMLTV(xmlText){
-  const parser = new DOMParser();
-  const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
-  if(xmlDoc.querySelector('parsererror')) return {};
-
-  const channelsMap = {};
-  const channelAliases = {};
-  xmlDoc.querySelectorAll('channel').forEach(ch => {
-    const id = ch.getAttribute('id');
-    const names = Array.from(ch.querySelectorAll('display-name'))
-      .map(el => el.textContent.trim()).filter(Boolean);
-    if(id){
-      channelsMap[id] = names[0] || id;
-      channelAliases[id] = names.length ? names : [id];
-    }
-  });
-
-  const epg = {};
-  xmlDoc.querySelectorAll('programme').forEach(prog => {
-    const chId = prog.getAttribute('channel');
-    const chName = channelsMap[chId] || chId;
-    const titleEl = prog.querySelector('title');
-    if(!chId || !titleEl) return;
-    const programme = {
-      start: prog.getAttribute('start') || '',
-      stop:  prog.getAttribute('stop') || '',
-      title: titleEl.textContent.trim(),
-      desc: (prog.querySelector('desc') || {}).textContent || '',
-      isTimestamp: false
-    };
-    // O ID do canal no EPG personalizado corresponde ao stream_id Xtream.
-    const idKey = 'id:' + String(chId);
-    if(!epg[idKey]) epg[idKey] = [];
-    epg[idKey].push(programme);
-    const names = channelAliases[chId] || [chName];
-    names.forEach(displayName=>{
-      const nameKey=normalizeChannelName(displayName);
-      if(nameKey){
-        if(!epg[nameKey])epg[nameKey]=[];
-        epg[nameKey].push(programme);
-      }
-    });
-  });
-  // Ordena por instante real, não pelo texto: offsets diferentes podem inverter a ordem lexical.
-  Object.keys(epg).forEach(k => epg[k].sort((a,b) => (parseEPGDate(a.start) ?? 0) - (parseEPGDate(b.start) ?? 0)));
-  return epg;
-}
-
-function parseEPGJSON(data){
-  const epg = {};
-  const names = data && data.channel_names && typeof data.channel_names === 'object' ? data.channel_names : {};
-  const channels = data && data.channels && typeof data.channels === 'object' ? data.channels : {};
-
-  Object.entries(channels).forEach(([channelId, programs]) => {
-    if(!Array.isArray(programs) || !programs.length) return;
-    const normalized = programs.map(program => ({
-      start: String(program.start || ''),
-      stop: String(program.stop || ''),
-      title: String(program.title || 'Programa'),
-      desc: String(program.desc || ''),
-      isTimestamp: false
-    })).sort((a,b) => (parseEPGDate(a.start) ?? 0) - (parseEPGDate(b.start) ?? 0));
-
-    epg['id:' + String(channelId)] = normalized;
-
-    const nameKey = normalizeChannelName(names[channelId] || '');
-    if(nameKey){
-      if(!epg[nameKey]) epg[nameKey] = [];
-      epg[nameKey].push(...normalized);
-    }
-  });
-
-  Object.keys(epg).forEach(key => {
-    epg[key].sort((a,b) => (parseEPGDate(a.start) ?? 0) - (parseEPGDate(b.start) ?? 0));
-  });
-  return epg;
-}
-
-async function fetchEPGXMLSource(url){
-  const response=await fetchWithTimeout(url,45000);
-  if(!response.ok) throw new Error('HTTP '+response.status);
-  const buffer=await response.arrayBuffer();
-  const bytes=new Uint8Array(buffer);
-  // Alguns hosts entregam o .gz como arquivo e outros já descompactam via HTTP.
-  if(bytes.length>2 && bytes[0]===0x1f && bytes[1]===0x8b){
-    if(typeof DecompressionStream!=='function') throw new Error('Este navegador não suporta descompactação gzip');
-    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return await new Response(stream).text();
-  }
-  return new TextDecoder('utf-8').decode(bytes);
-}
-
-function mergeEPGMaps(target,source){
-  Object.entries(source||{}).forEach(([key,programs])=>{
-    if(!Array.isArray(programs)||!programs.length)return;
-    if(!target[key]){target[key]=programs.slice();return;}
-    const seen=new Set(target[key].map(p=>String(p.start)+'|'+String(p.stop)+'|'+String(p.title)));
-    programs.forEach(p=>{
-      const signature=String(p.start)+'|'+String(p.stop)+'|'+String(p.title);
-      if(!seen.has(signature)){seen.add(signature);target[key].push(p);}
-    });
-    target[key].sort((a,b)=>(parseEPGDate(a.start)??0)-(parseEPGDate(b.start)??0));
-  });
-}
-
-function loadExternalEPG(){
-  if(externalEPG) return Promise.resolve(externalEPG);
-  if(externalEPGPromise) return externalEPGPromise;
-  externalEPGLoading = true;
-  externalEPGPromise=(async()=>{
-    const status=$('epgSourceStatus');
-    if(status)status.textContent='Carregando índice e fontes complementares de EPG...';
-    const parsed={};
-    const reports=[];
-    // Carrega a biblioteca de identidade. Sem ela, aliases e IDs XMLTV nunca eram usados.
-    try{
-      const dbResult=await fetchJSONWithFallback([CHANNEL_DB_URL,CHANNEL_DB_FALLBACK_URL],30000);
-      const db=dbResult.data;
-      const records=Array.isArray(db.channels)?db.channels:[];
-      if(!records.length)throw new Error('Biblioteca sem canais válidos');
-      reports.push(dbResult.url===CHANNEL_DB_URL?'biblioteca local':'biblioteca remota fallback');
-      externalChannelDB=new Map(records.filter(x=>x&&x.id).map(x=>[String(x.id),x]));
-      channelRegistry=window.KTVChannelRegistry?window.KTVChannelRegistry.build(records):null;
-      reports.push('biblioteca '+records.length);
-      console.info('[EPG] Biblioteca de canais carregada:',records.length);
-    }catch(error){
-      console.warn('[EPG] Biblioteca de identidade indisponível:',error);
-    }
-
-    // Índice rápido por stream_id da lista principal.
-    try{
-      const epgResult=await fetchJSONWithFallback([EPG_JSON_URL,EPG_JSON_FALLBACK_URL],45000);
-      const data=epgResult.data;
-      const channelMap=data.channels&&typeof data.channels==='object'?data.channels:{};
-      if(!Object.keys(channelMap).length)throw new Error('Índice EPG sem canais');
-      mergeEPGMaps(parsed,parseEPGJSON(data));
-      const channelsWithRealEPG=Object.values(channelMap).filter(programmes=>Array.isArray(programmes)&&programmes.length>0).length;
-      reports.push(channelsWithRealEPG+'/'+Object.keys(channelMap).length+' canais com EPG real');
-      reports.push(epgResult.url===EPG_JSON_URL?'snapshot local':'snapshot remoto fallback');
-    }catch(error){
-      console.warn('[EPG] Índice próprio indisponível:',error);
-    }
-
-    // Fontes XMLTV públicas completam os canais externos, addons e aliases ausentes.
-    const sourceResults=await Promise.allSettled(EPG_IPTVORG_SOURCES.map(async source=>{
-      const xml=await fetchEPGXMLSource(source.url);
-      const map=parseXMLTV(xml);
-      const count=Object.keys(map).filter(k=>k.startsWith('id:')).length;
-      mergeEPGMaps(parsed,map);
-      return {name:source.name,count};
-    }));
-    sourceResults.forEach((result,index)=>{
-      if(result.status==='fulfilled')reports.push(result.value.name+' '+result.value.count);
-      else console.warn('[EPG] Fonte '+EPG_IPTVORG_SOURCES[index].name+' indisponível:',result.reason);
-    });
-
-    const ids=Object.keys(parsed).filter(key=>key.startsWith('id:'));
-    const named=Object.keys(parsed).filter(key=>!key.startsWith('id:'));
-    if(!ids.length&&!named.length){
-      if(status)status.textContent='EPG indisponível · nenhuma fonte respondeu';
-      externalEPG=null;
-      return null;
-    }
-    externalEPG=parsed;
-    externalEPGMap=new Map(Object.entries(parsed).filter(([key])=>!key.startsWith('id:')));
-    if(status)status.textContent='EPG carregado · '+ids.length+' IDs · '+named.length+' nomes · '+reports.join(' | ');
-    console.info('[EPG] Fontes combinadas:',reports.join(' | '),'IDs:',ids.length,'aliases:',named.length);
-    return externalEPG;
-  })().catch(error=>{
-    console.error('[EPG] Falha ao carregar fontes:',error);
-    const status=$('epgSourceStatus');
-    if(status)status.textContent='EPG indisponível · '+(error.message||'erro de conexão');
-    return null;
-  }).finally(()=>{externalEPGLoading=false;});
-  return externalEPGPromise;
-}
-function resolveChannelEPG(channel){
-  const chId = itemId(channel), chName = itemName(channel);
-  const dbChannel = externalChannelDB.get(chId) || null;
-  const resolved = channelRegistry && channelRegistry.resolve({id:chId, name:chName});
-  const record = dbChannel || (resolved && resolved.record) || null;
-  const aliases = record && Array.isArray(record.aliases) ? record.aliases : [];
-  const candidates = [chName].concat(aliases).map(normalizeChannelName).filter(Boolean);
-  const epgIds = [];
-  if(record){
-    [record.epg_id, record.xmltv_id]
-      .concat(Array.isArray(record.epg_ids) ? record.epg_ids : [])
-      .concat(Array.isArray(record.epg_source_ids) ? record.epg_source_ids : [])
-      .forEach(id => { if(id != null && String(id).trim()) epgIds.push(String(id).trim()); });
-  }
-  if(chId) epgIds.unshift(chId);
-  return {record, candidates:[...new Set(candidates)], epgIds:[...new Set(epgIds)]};
-}
-
-function parseXtreamDate(ts, dateStr) {
-  const timestamp = Number(ts);
-  if (ts !== null && ts !== undefined && ts !== '' && Number.isFinite(timestamp)) {
-    return Math.abs(timestamp) < 1e12 ? timestamp * 1000 : timestamp;
-  }
-  const decoded = b64DecodeUnicode(dateStr).trim();
-  if (/^\d{9,13}$/.test(decoded)) {
-    const value = Number(decoded);
-    return decoded.length <= 10 ? value * 1000 : value;
-  }
-  return parseEPGDate(decoded) ?? decoded;
-}
 
 async function fetchEPGForChannel(channel){
   const chId = itemId(channel);
   if(!chId) return null;
   if(epgCache.has(chId)) return epgCache.get(chId);
   try{
-    // A grade vem da própria lista Xtream: não consulta snapshot, biblioteca ou XMLTV externo.
+    // A grade vem exclusivamente da própria lista Xtream.
     const response = await apiRequest({action:'get_short_epg',stream_id:chId,limit:24},'live');
     const rows = Array.isArray(response) ? response :
       (response && Array.isArray(response.epg_list) ? response.epg_list : []);
@@ -2612,7 +2394,7 @@ function parseEPGDate(value){
   }
   const text=String(value).trim();
 
-  // XMLTV: YYYYMMDDHHmmss [+-]HHMM. Pela especificação, sem offset = UTC.
+  // Aceita timestamps e datas ISO fornecidos pela própria lista.
   let m=text.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\s*([+-])(\d{2}):?(\d{2}))?$/);
   if(m){
     const [,y,mo,d,h,mi,s,sign,oh,om]=m;
@@ -2687,7 +2469,7 @@ function renderPlayerEPGProgram(programDiv,result,currentTime=Date.now()){
 
 function renderEPGProgram(programDiv,result,currentTime=Date.now()){
   if(!result||!result.programs||!result.programs.length){
-    programDiv.innerHTML='<div class="epg-title"><span>📺 EPG não disponível para este canal</span></div><div class="epg-time">Nenhuma fonte retornou uma programação correspondente</div>';
+    programDiv.innerHTML='<div class="epg-title"><span>📺 EPG não disponível para este canal</span></div><div class="epg-time">A lista não forneceu programação para este canal</div>';
     return;
   }
   const selected=getCurrentAndNextEPG(result,currentTime);
@@ -4781,7 +4563,7 @@ renderSettingsModal=function(){
 async function reloadAll(){
   ['canais','filmes','series'].forEach(v => { cache[v] = {categories:[], items:[], loaded:false, error:null}; });
   cache.kids={categories:[],items:[],loaded:false,loading:false,error:null};
-  externalEPG = null; externalEPGLoading = false; externalEPGMap = null; externalEPGPromise = null; epgCache.clear();
+  epgCache.clear();
   epgCache.clear();
   $('conteudos').innerHTML = '<div class="status-msg"><div class="spinner"></div><br>Recarregando...</div>';
   if(state.view === 'canais') $('epgList').innerHTML = '<div class="epg-empty"><div class="spinner"></div></div>';
@@ -5013,8 +4795,6 @@ keepScreenAwake();
   function finishStartup(){clearTimeout(startupFallback);
     if(loadingScreen){loadingScreen.classList.add('hidden');setTimeout(()=>loadingScreen.remove(),500);}
   }
-  // Inicia o EPG em paralelo ao catálogo, sem bloquear a primeira pintura da interface.
-  loadExternalEPG().catch(()=>{});
   ['canais','filmes','series'].forEach(view => {
     cache[view].loading = true;
     loadSectionData(view).then(() => {
