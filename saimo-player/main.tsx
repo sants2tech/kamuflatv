@@ -56,6 +56,49 @@ function SaimoShell() {
     return () => { if (window.KamuflaSaimoPlayer === api) delete window.KamuflaSaimoPlayer; };
   }, [open, close]);
 
+  // O root só captura ponteiro enquanto o player está aberto; fechado, o site
+  // continua recebendo normalmente os cliques e toques.
+  useEffect(() => {
+    const root = document.getElementById('saimoPlayerRoot');
+    root?.classList.toggle('kamufla-player-active', isOpen);
+    return () => root?.classList.remove('kamufla-player-active');
+  }, [isOpen]);
+
+  // Atalhos globais do player: funcionam mesmo quando o foco está no vídeo.
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePlayerKeys = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+      const key = event.key.toLowerCase();
+      if (key === 'escape') {
+        event.preventDefault();
+        if (guideOpen) setGuideOpen(false);
+        else if (channelsPanelOpen) setChannelsPanelOpen(false);
+        else close();
+      } else if (key === 'g') {
+        event.preventDefault();
+        setGuideOpen(false);
+        setChannelsPanelOpen(value => !value);
+      } else if (key === 'e') {
+        event.preventDefault();
+        setChannelsPanelOpen(false);
+        setGuideOpen(value => !value);
+      } else if (key === 'arrowdown') {
+        event.preventDefault();
+        changeChannel(1);
+      } else if (key === 'arrowup') {
+        event.preventDefault();
+        changeChannel(-1);
+      }
+    };
+    document.addEventListener('keydown', handlePlayerKeys);
+    return () => document.removeEventListener('keydown', handlePlayerKeys);
+  }, [isOpen, guideOpen, channelsPanelOpen, close, changeChannel]);
+
   const currentIndex = useMemo(() => channels.findIndex(item => item.id === channel?.id), [channels, channel]);
   const filteredChannels = useMemo(() => {
     const term = channelSearch.trim().toLocaleLowerCase('pt-BR');
