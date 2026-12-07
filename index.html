@@ -4385,8 +4385,12 @@ async function saimoSeriesEpisodes(meta){
  return episodes;
 }
 async function loadSaimoView(view){
- if(view==='canais'){const d=await loadChannels();cache[view]={categories:d.categories,items:d.items,loaded:true,error:null};}
- else{const idx=await vodIndex();const d=makeVodItems(idx,view);cache[view]={categories:d.categories,items:d.items,loaded:true,error:null};}
+ let d;
+ if(view==='canais')d=await loadChannels();
+ else{const idx=await vodIndex();d=makeVodItems(idx,view);}
+ const categories=d.categories.slice(),items=d.items.slice(),seen=new Set(items.map(itemIdLocal));
+ try{const extra=await addonCatalogs(view);for(const m of extra){if(!m||!m.id||seen.has(String(m.id)))continue;const label=(m._addonName||'Addon Stremio')+(m._catalogGenre?' · '+m._catalogGenre:'');let cat=categories.find(c=>c.category_name===label);if(!cat){cat={category_id:String(categories.length+1),category_name:label,parent_id:0};categories.push(cat);}const item=stremioItem(view,m,cat.category_id);item._addonBase=m._addonBase;item._addonName=m._addonName;items.push(item);seen.add(String(m.id));}}catch(e){console.warn('[KamuflaTV] addons Stremio:',e);}
+ cache[view]={categories,items,loaded:true,error:null};
  state.categories[view]=cache[view].categories;
  try{localStorage.setItem('ktv-catalog-v3-'+view,JSON.stringify({time:Date.now(),data:{categories:cache[view].categories,items:cache[view].items}}));}catch(_){}
 }
@@ -4436,7 +4440,7 @@ openItem=async function(item,view){
 function saveAddons(){write(K.addons,JSON.stringify(addons));}
 async function validateAddon(url){const base=trimBase(url);const m=await getJSON(base+'manifest.json');if(!m||!m.id||!Array.isArray(m.catalogs))throw new Error('Manifest Stremio inválido ou sem catálogos.');return {url:base,name:m.name||m.id,id:m.id,manifest:m,enabled:true};}
 async function addonCatalogs(view){
- const type=({canais:'tv',filmes:'movie',series:'series'})[view];const all=[];const active=cleanAddons();
+ const type=({canais:'tv',filmes:'movie',series:'series'})[view];const all=[];const active=[{url:STREMIO_ADDON,name:'Addon padrão FrostStream'},...cleanAddons()];
  for(const a of active){let man=a.manifest;try{if(!man)man=await getJSON(a.url+'manifest.json');}catch(_){continue;}
   const cats=(man.catalogs||[]).filter(c=>c.type===type);for(const c of cats){const genres=((c.extra||[]).find(x=>x.name==='genre')||{}).options||[''];for(const genre of genres.slice(0,15)){const path='/catalog/'+type+'/'+c.id+(genre?'/genre='+encodeURIComponent(genre):'')+'.json';try{const data=await getJSON(a.url+path);(data.metas||[]).forEach(m=>all.push({...m,_addonBase:a.url,_addonName:a.name,_catalogGenre:genre}));}catch(_){}}}
  }
