@@ -2518,7 +2518,8 @@ function loadExternalEPG(){
       const channelMap=data.channels&&typeof data.channels==='object'?data.channels:{};
       if(!Object.keys(channelMap).length)throw new Error('Índice EPG sem canais');
       mergeEPGMaps(parsed,parseEPGJSON(data));
-      reports.push(Object.keys(channelMap).length+' IDs próprios');
+      const channelsWithRealEPG=Object.values(channelMap).filter(programmes=>Array.isArray(programmes)&&programmes.length>0).length;
+      reports.push(channelsWithRealEPG+'/'+Object.keys(channelMap).length+' canais com EPG real');
       reports.push(epgResult.url===EPG_JSON_URL?'snapshot local':'snapshot remoto fallback');
     }catch(error){
       console.warn('[EPG] Índice próprio indisponível:',error);
