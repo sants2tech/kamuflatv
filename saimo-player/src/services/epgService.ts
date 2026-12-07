@@ -28,8 +28,8 @@ async function loadSaimoGuide() {
   saimoPromise = (async () => {
     try {
       const [centralResponse, tablesResponse] = await Promise.all([
-        fetch(SAIMO_CHANNELS_BASE + 'epg.json', { cache: 'no-cache' }),
-        fetch(SAIMO_CHANNELS_BASE + 'guia.txt', { cache: 'no-cache' }),
+        fetch(SAIMO_CHANNELS_BASE + 'epg.json', { cache: 'no-cache', signal: AbortSignal.timeout(12000) }),
+        fetch(SAIMO_CHANNELS_BASE + 'guia.txt', { cache: 'no-cache', signal: AbortSignal.timeout(12000) }),
       ]);
       if (!centralResponse.ok) throw new Error('EPG central Saimo indisponível: ' + centralResponse.status);
       const central = await centralResponse.json() as SaimoCentral;
