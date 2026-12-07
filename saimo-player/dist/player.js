@@ -87842,26 +87842,29 @@ function Bg({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 }
 // saimo-player/main.tsx
 function Vg() {
-	let [e, t] = (0, x.useState)(null), [n, r] = (0, x.useState)([]), [i, a] = (0, x.useState)(!1), [o, s] = (0, x.useState)(!1), c = (0, x.useCallback)(() => {
-		s(!1), a(!1), t(null);
-	}, []), l = (0, x.useCallback)(({ channel: e, channels: n }) => {
+	let [e, t] = (0, x.useState)(null), [n, r] = (0, x.useState)([]), [i, a] = (0, x.useState)(!1), [o, s] = (0, x.useState)(!1), [c, l] = (0, x.useState)(!1), [u, d] = (0, x.useState)(""), f = (0, x.useCallback)(() => {
+		s(!1), l(!1), d(""), a(!1), t(null);
+	}, []), p = (0, x.useCallback)(({ channel: e, channels: n }) => {
 		let i = Array.isArray(n) ? n : [e];
-		r(i), t(e), s(!1), a(!0), Up(i);
+		r(i), t(e), s(!1), l(!1), d(""), a(!0), Up(i);
 	}, []);
 	(0, x.useEffect)(() => {
 		let e = {
-			open: l,
-			close: c
+			open: p,
+			close: f
 		};
 		return window.KamuflaSaimoPlayer = e, window.dispatchEvent(new CustomEvent("kamufla:saimo-ready")), () => {
 			window.KamuflaSaimoPlayer === e && delete window.KamuflaSaimoPlayer;
 		};
-	}, [l, c]);
-	let u = (0, x.useMemo)(() => n.findIndex((t) => t.id === e?.id), [n, e]), d = (0, x.useCallback)((e) => {
+	}, [p, f]);
+	let m = (0, x.useMemo)(() => n.findIndex((t) => t.id === e?.id), [n, e]), h = (0, x.useMemo)(() => {
+		let e = u.trim().toLocaleLowerCase("pt-BR");
+		return e ? n.filter((t) => t.name.toLocaleLowerCase("pt-BR").includes(e)) : n;
+	}, [n, u]), g = (0, x.useCallback)((e) => {
 		if (!n.length) return;
-		let t = n[(Math.max(0, u) + e + n.length) % n.length];
+		let t = n[(Math.max(0, m) + e + n.length) % n.length];
 		t && window.playChannelById?.(t.id, t.name);
-	}, [n, u]);
+	}, [n, m]);
 	return !i || !e ? null : /* @__PURE__ */ (0, X.jsxs)("div", {
 		className: "saimo-shell",
 		role: "dialog",
@@ -87869,18 +87872,90 @@ function Vg() {
 		children: [
 			/* @__PURE__ */ (0, X.jsx)(cg, {
 				channel: e,
-				channelNumber: Math.max(0, u) + 1,
+				channelNumber: Math.max(0, m) + 1,
 				isTheaterMode: !1,
-				onOpenGuide: () => s(!0),
-				onNextChannel: () => d(1),
-				onPrevChannel: () => d(-1)
+				onOpenGuide: () => {
+					l(!1), s(!0);
+				},
+				isChannelsPanelOpen: c,
+				onToggleChannelsPanel: () => {
+					s(!1), l((e) => !e);
+				},
+				onNextChannel: () => g(1),
+				onPrevChannel: () => g(-1)
+			}),
+			c && /* @__PURE__ */ (0, X.jsxs)("aside", {
+				className: "saimo-channel-panel",
+				"aria-label": "Lista de canais",
+				children: [
+					/* @__PURE__ */ (0, X.jsxs)("div", {
+						className: "saimo-channel-panel-head",
+						children: [/* @__PURE__ */ (0, X.jsxs)("div", { children: [/* @__PURE__ */ (0, X.jsx)("strong", { children: "Canais ao vivo" }), /* @__PURE__ */ (0, X.jsxs)("span", { children: [
+							h.length,
+							" de ",
+							n.length,
+							" canais"
+						] })] }), /* @__PURE__ */ (0, X.jsx)("button", {
+							type: "button",
+							onClick: () => l(!1),
+							"aria-label": "Fechar lista de canais",
+							children: "×"
+						})]
+					}),
+					/* @__PURE__ */ (0, X.jsx)("input", {
+						className: "saimo-channel-search",
+						type: "search",
+						value: u,
+						onChange: (e) => d(e.target.value),
+						placeholder: "Buscar canal...",
+						"aria-label": "Buscar canal"
+					}),
+					/* @__PURE__ */ (0, X.jsx)("div", {
+						className: "saimo-channel-list",
+						children: h.length ? h.map((t, r) => /* @__PURE__ */ (0, X.jsxs)("button", {
+							type: "button",
+							className: `saimo-channel-item${t.id === e.id ? " active" : ""}`,
+							onClick: () => {
+								l(!1), window.playChannelById?.(t.id, t.name);
+							},
+							children: [
+								/* @__PURE__ */ (0, X.jsx)("span", {
+									className: "saimo-channel-number",
+									children: String(n.indexOf(t) + 1).padStart(2, "0")
+								}),
+								t.logo ? /* @__PURE__ */ (0, X.jsx)("img", {
+									src: t.logo,
+									alt: "",
+									loading: "lazy",
+									onError: (e) => {
+										e.currentTarget.style.visibility = "hidden";
+									}
+								}) : /* @__PURE__ */ (0, X.jsx)("span", {
+									className: "saimo-channel-placeholder",
+									children: "TV"
+								}),
+								/* @__PURE__ */ (0, X.jsx)("span", {
+									className: "saimo-channel-label",
+									children: t.name
+								}),
+								t.id === e.id && /* @__PURE__ */ (0, X.jsx)("span", {
+									className: "saimo-channel-live",
+									children: "NO AR"
+								})
+							]
+						}, t.id)) : /* @__PURE__ */ (0, X.jsx)("p", {
+							className: "saimo-channel-empty",
+							children: "Nenhum canal encontrado."
+						})
+					})
+				]
 			}),
 			/* @__PURE__ */ (0, X.jsx)("button", {
 				className: "saimo-shell-close",
 				type: "button",
 				"aria-label": "Fechar player",
 				title: "Fechar player",
-				onClick: c,
+				onClick: f,
 				children: "×"
 			}),
 			/* @__PURE__ */ (0, X.jsx)(zg, {
