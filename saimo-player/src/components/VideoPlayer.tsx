@@ -1293,23 +1293,23 @@ export const VideoPlayer = memo(function VideoPlayer({
           >
             {/* Barra de vidro flutuante de controles (ControlBar) */}
             <div className="video-glass-controlbar">
-              {/* Botão de abrir/fechar Painel de Canais com ícone pulsante */}
+              {/* Botão original da grade do KamuflaTV: mesmo ícone quatro quadrantes e ação no player. */}
               {onToggleChannelsPanel && (
                 <button
-                  className={`control-btn pill-channels-btn ${isChannelsPanelOpen ? 'active' : 'pulsing'}`}
-                  onClick={() => { resetControlsTimeout(); onToggleChannelsPanel(); }}
-                  title={isChannelsPanelOpen ? 'Fechar canais (C)' : 'Abrir canais (C)'}
+                  type="button"
+                  className={`control-btn kamufla-original-grid-btn ${isChannelsPanelOpen ? 'active' : ''}`}
+                  onClick={(event) => { event.stopPropagation(); resetControlsTimeout(); onToggleChannelsPanel(); }}
+                  title={isChannelsPanelOpen ? 'Fechar grade de canais (G)' : 'Grade de Canais (G)'}
+                  aria-label="Abrir grade de canais"
+                  aria-expanded={isChannelsPanelOpen}
                   data-focusable="true"
-                  aria-label="Canais"
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3" y="4" width="18" height="16" rx="2" />
-                    <line x1="9" y1="4" x2="9" y2="20" />
-                    <line x1="14" y1="9" x2="18" y2="9" />
-                    <line x1="14" y1="13" x2="18" y2="13" />
-                    <line x1="14" y1="17" x2="16" y2="17" />
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="8" height="8" rx="1.5"/>
+                    <rect x="13" y="3" width="8" height="8" rx="1.5"/>
+                    <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+                    <rect x="13" y="13" width="8" height="8" rx="1.5"/>
                   </svg>
-                  <span className="pulse-indicator" aria-hidden="true" />
                 </button>
               )}
 
@@ -1420,17 +1420,17 @@ export const VideoPlayer = memo(function VideoPlayer({
 
               {/* Guia EPG */}
               <button
-                className="control-btn"
-                onClick={() => { resetControlsTimeout(); onOpenGuide(); }}
-                title="Programação completa (G)"
+                type="button"
+                className="control-btn kamufla-original-grid-btn"
+                onClick={(event) => { event.stopPropagation(); resetControlsTimeout(); onOpenGuide(); }}
+                title="Grade de programação"
+                aria-label="Abrir grade de programação"
                 data-focusable="true"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                  <line x1="16" y1="2" x2="16" y2="6" />
-                  <line x1="8" y1="2" x2="8" y2="6" />
-                  <line x1="3" y1="10" x2="21" y2="10" />
-                  <circle cx="12" cy="15" r="2" fill="currentColor" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2"/>
+                  <path d="M16 2v4M8 2v4M3 10h18"/>
+                  <path d="M8 14h3M8 17h7"/>
                 </svg>
               </button>
 
