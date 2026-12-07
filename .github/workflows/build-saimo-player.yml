@@ -1,0 +1,52 @@
+name: Build Saimo player bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'package.json'
+      - 'vite.saimo.config.ts'
+      - 'saimo-player/main.tsx'
+      - 'saimo-player/player-shell.css'
+      - 'saimo-player/src/**'
+      - '.github/workflows/build-saimo-player.yml'
+      - '!saimo-player/dist/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: saimo-player-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+      - name: Gerar bundle do player
+        run: npm run build:saimo
+      - name: Publicar bundle no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add saimo-player/dist/player.js saimo-player/dist/player.css
+          if git diff --cached --quiet; then
+            echo "Bundle já está atualizado."
+          else
+            git commit -m "build: publicar bundle do player Saimo [skip ci]"
+            git push origin main
+          fi
