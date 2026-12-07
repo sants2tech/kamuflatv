@@ -14,11 +14,12 @@
 
   function normalize(value) {
     return String(value == null ? '' : value)
+      .replace(/[¹²³]/g, ' ')
       .normalize('NFKD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLocaleLowerCase('pt-BR')
       .replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')
-      .replace(/\b(?:hd|fhd|uhd|4k|sd|br|brasil)\b/g, ' ')
+      .replace(/\b(?:hd|fhd|uhd|4k|sd|br|brasil|h\s*[.-]?\s*265|hevc|h\s*[.-]?\s*264|avc)\b/g, ' ')
       .replace(/\+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
