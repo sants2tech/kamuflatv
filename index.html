@@ -1705,15 +1705,18 @@ const XTREAM = {
     password: 'TR1e9n'
   }
 };
-const EPG_XML_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/epg.xml';
-const EPG_JSON_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/epg-stremio.json';
+// Snapshot próprio publicado pelo GitHub Actions; o agregador remoto permanece como fallback.
+const EPG_XML_URL = './epg/epg.xml';
+const EPG_JSON_URL = './epg/epg-stremio.json';
+const EPG_JSON_FALLBACK_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/epg-stremio.json';
 // Fontes XMLTV adicionais documentadas pelo Saimo-Site / iptv-org.
 const EPG_IPTVORG_SOURCES = [
   {name:'MeuGuia',url:'https://iptv-org.github.io/epg/guides/br/meuguia.tv.epg.xml.gz'},
   {name:'Claro',url:'https://iptv-org.github.io/epg/guides/br/claro.com.br.epg.xml.gz'},
   {name:'mi.tv',url:'https://iptv-org.github.io/epg/guides/br/mi.tv.epg.xml.gz'}
 ];
-const CHANNEL_DB_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/biblioteca_canais.json';
+const CHANNEL_DB_URL = './epg/biblioteca_canais.json';
+const CHANNEL_DB_FALLBACK_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/biblioteca_canais.json';
 function getXtreamAccount(account){
   return account === 'vod' ? XTREAM.vod : XTREAM.live;
 }
@@ -1941,6 +1944,20 @@ async function fetchWithTimeout(url, ms){
   const c = typeof AbortController!=='undefined' ? new AbortController() : null; const t = setTimeout(() => {if(c)c.abort();}, ms);
   try{ const r = await fetch(url, {signal:c?c.signal:undefined, credentials:'omit', cache:'no-store', headers:{'Accept':'application/json, application/xml, text/xml, */*'}}); clearTimeout(t); return r; }
   catch(e){ clearTimeout(t); throw e; }
+}
+async function fetchJSONWithFallback(urls, ms){
+  const errors=[];
+  for(const baseUrl of urls){
+    try{
+      const url=baseUrl+(baseUrl.includes('?')?'&':'?')+'v='+Date.now();
+      const response=await fetchWithTimeout(url,ms);
+      if(!response.ok)throw new Error('HTTP '+response.status+' em '+baseUrl);
+      const data=await response.json();
+      if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('JSON inválido em '+baseUrl);
+      return {data,url:baseUrl};
+    }catch(error){errors.push(error);console.warn('[EPG] Fonte JSON indisponível:',baseUrl,error);}
+  }
+  throw new Error(errors.map(error=>error.message||String(error)).join(' | ')||'Nenhuma fonte JSON disponível');
 }
 function firstSuccessful(promises){
   return new Promise(function(resolve,reject){
@@ -2477,10 +2494,11 @@ function loadExternalEPG(){
     const reports=[];
     // Carrega a biblioteca de identidade. Sem ela, aliases e IDs XMLTV nunca eram usados.
     try{
-      const dbResponse=await fetchWithTimeout(CHANNEL_DB_URL+'?v='+Date.now(),30000);
-      if(!dbResponse.ok)throw new Error('HTTP '+dbResponse.status);
-      const db=await dbResponse.json();
+      const dbResult=await fetchJSONWithFallback([CHANNEL_DB_URL,CHANNEL_DB_FALLBACK_URL],30000);
+      const db=dbResult.data;
       const records=Array.isArray(db.channels)?db.channels:[];
+      if(!records.length)throw new Error('Biblioteca sem canais válidos');
+      reports.push(dbResult.url===CHANNEL_DB_URL?'biblioteca local':'biblioteca remota fallback');
       externalChannelDB=new Map(records.filter(x=>x&&x.id).map(x=>[String(x.id),x]));
       channelRegistry=window.KTVChannelRegistry?window.KTVChannelRegistry.build(records):null;
       reports.push('biblioteca '+records.length);
@@ -2491,11 +2509,13 @@ function loadExternalEPG(){
 
     // Índice rápido por stream_id da lista principal.
     try{
-      const response=await fetchWithTimeout(EPG_JSON_URL+'?v='+Date.now(),45000);
-      if(!response.ok)throw new Error('HTTP '+response.status);
-      const data=await response.json();
+      const epgResult=await fetchJSONWithFallback([EPG_JSON_URL,EPG_JSON_FALLBACK_URL],45000);
+      const data=epgResult.data;
+      const channelMap=data.channels&&typeof data.channels==='object'?data.channels:{};
+      if(!Object.keys(channelMap).length)throw new Error('Índice EPG sem canais');
       mergeEPGMaps(parsed,parseEPGJSON(data));
-      reports.push(Object.keys(data.channels||{}).length+' IDs próprios');
+      reports.push(Object.keys(channelMap).length+' IDs próprios');
+      reports.push(epgResult.url===EPG_JSON_URL?'snapshot local':'snapshot remoto fallback');
     }catch(error){
       console.warn('[EPG] Índice próprio indisponível:',error);
     }
