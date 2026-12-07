@@ -30,9 +30,9 @@ import './ProgramGuide.css';
 const MINUTO = 60_000;
 const MEIA_HORA = 30 * MINUTO;
 const HORA = 60 * MINUTO;
-/** A grade começa uma hora antes de agora (arredondada à meia hora) e vai 25 horas. */
-const PASSADO_MS = HORA;
-const DURACAO_MS = 25 * HORA;
+/** A grade cobre um dia anterior e três dias futuros. */
+const PASSADO_MS = 24 * HORA;
+const DURACAO_MS = 96 * HORA;
 /** Linhas extras desenhadas acima e abaixo da tela, e a quantização da faixa. */
 const LINHAS_MARGEM = 4;
 /** Minutos extras desenhados à esquerda e à direita da tela. */
