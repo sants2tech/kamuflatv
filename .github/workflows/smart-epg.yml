@@ -20,7 +20,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
@@ -30,16 +30,28 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Sincronizar e validar EPG
-        run: python scripts/sync-smart-epg.py
-      - name: Publicar snapshot no GitHub Pages
+      - name: Sincronizar, validar e publicar EPG
         run: |
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add epg/epg-stremio.json epg/biblioteca_canais.json epg/status.json
-          if git diff --cached --quiet; then
-            echo "Snapshot EPG já está atualizado."
-          else
+          for tentativa in 1 2 3; do
+            echo "Sincronização EPG: tentativa $tentativa/3"
+            git fetch origin main
+            git reset --hard origin/main
+            python scripts/sync-smart-epg.py
+            git add epg/epg-stremio.json epg/biblioteca_canais.json epg/status.json
+            if git diff --cached --quiet; then
+              echo "Snapshot EPG já está atualizado."
+              exit 0
+            fi
             git commit -m "epg: atualizar snapshot automático Smart EPG [skip ci]"
-            git push origin main
-          fi
+            if git push origin HEAD:main; then
+              echo "Snapshot EPG publicado com sucesso."
+              exit 0
+            fi
+            echo "O branch main mudou durante a publicação; buscando a versão atual e repetindo."
+            sleep 3
+          done
+          echo "Não foi possível publicar o snapshot após 3 tentativas."
+          exit 1
