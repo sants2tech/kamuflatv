@@ -27,9 +27,13 @@ function SaimoShell() {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [channelsPanelOpen, setChannelsPanelOpen] = useState(false);
+  const [channelSearch, setChannelSearch] = useState('');
 
   const close = useCallback(() => {
     setGuideOpen(false);
+    setChannelsPanelOpen(false);
+    setChannelSearch('');
     setIsOpen(false);
     setChannel(null);
   }, []);
@@ -39,6 +43,8 @@ function SaimoShell() {
     setChannels(safeList);
     setChannel(next);
     setGuideOpen(false);
+    setChannelsPanelOpen(false);
+    setChannelSearch('');
     setIsOpen(true);
     registerChannels(safeList);
   }, []);
@@ -51,6 +57,11 @@ function SaimoShell() {
   }, [open, close]);
 
   const currentIndex = useMemo(() => channels.findIndex(item => item.id === channel?.id), [channels, channel]);
+  const filteredChannels = useMemo(() => {
+    const term = channelSearch.trim().toLocaleLowerCase('pt-BR');
+    return term ? channels.filter(item => item.name.toLocaleLowerCase('pt-BR').includes(term)) : channels;
+  }, [channels, channelSearch]);
+
   const changeChannel = useCallback((delta: number) => {
     if (!channels.length) return;
     const next = channels[(Math.max(0, currentIndex) + delta + channels.length) % channels.length];
@@ -64,10 +75,31 @@ function SaimoShell() {
         channel={channel}
         channelNumber={Math.max(0, currentIndex) + 1}
         isTheaterMode={false}
-        onOpenGuide={() => setGuideOpen(true)}
+        onOpenGuide={() => { setChannelsPanelOpen(false); setGuideOpen(true); }}
+        isChannelsPanelOpen={channelsPanelOpen}
+        onToggleChannelsPanel={() => { setGuideOpen(false); setChannelsPanelOpen(value => !value); }}
         onNextChannel={() => changeChannel(1)}
         onPrevChannel={() => changeChannel(-1)}
       />
+      {channelsPanelOpen && (
+        <aside className="saimo-channel-panel" aria-label="Lista de canais">
+          <div className="saimo-channel-panel-head">
+            <div><strong>Canais ao vivo</strong><span>{filteredChannels.length} de {channels.length} canais</span></div>
+            <button type="button" onClick={() => setChannelsPanelOpen(false)} aria-label="Fechar lista de canais">×</button>
+          </div>
+          <input className="saimo-channel-search" type="search" value={channelSearch} onChange={event => setChannelSearch(event.target.value)} placeholder="Buscar canal..." aria-label="Buscar canal" />
+          <div className="saimo-channel-list">
+            {filteredChannels.length ? filteredChannels.map((item, index) => (
+              <button key={item.id} type="button" className={`saimo-channel-item${item.id === channel.id ? ' active' : ''}`} onClick={() => { setChannelsPanelOpen(false); window.playChannelById?.(item.id, item.name); }}>
+                <span className="saimo-channel-number">{String(channels.indexOf(item) + 1).padStart(2, '0')}</span>
+                {item.logo ? <img src={item.logo} alt="" loading="lazy" onError={event => { event.currentTarget.style.visibility = 'hidden'; }} /> : <span className="saimo-channel-placeholder">TV</span>}
+                <span className="saimo-channel-label">{item.name}</span>
+                {item.id === channel.id && <span className="saimo-channel-live">NO AR</span>}
+              </button>
+            )) : <p className="saimo-channel-empty">Nenhum canal encontrado.</p>}
+          </div>
+        </aside>
+      )}
       <button className="saimo-shell-close" type="button" aria-label="Fechar player" title="Fechar player" onClick={close}>×</button>
       <ProgramGuide
         channels={channels}
