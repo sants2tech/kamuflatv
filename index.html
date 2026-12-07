@@ -1704,9 +1704,9 @@ const EPG_XML_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-per
 const EPG_JSON_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/epg-stremio.json';
 // Fontes XMLTV adicionais documentadas pelo Saimo-Site / iptv-org.
 const EPG_IPTVORG_SOURCES = [
-  {name:'MeuGuia',url:'https://iptv-org.github.io/epg/guides/pt/meuguia.tv.epg.xml.gz'},
-  {name:'Claro',url:'https://iptv-org.github.io/epg/guides/pt/claro.com.br.epg.xml.gz'},
-  {name:'mi.tv',url:'https://iptv-org.github.io/epg/guides/pt/mi.tv.epg.xml.gz'}
+  {name:'MeuGuia',url:'https://iptv-org.github.io/epg/guides/br/meuguia.tv.epg.xml.gz'},
+  {name:'Claro',url:'https://iptv-org.github.io/epg/guides/br/claro.com.br.epg.xml.gz'},
+  {name:'mi.tv',url:'https://iptv-org.github.io/epg/guides/br/mi.tv.epg.xml.gz'}
 ];
 const CHANNEL_DB_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/biblioteca_canais.json';
 function getXtreamAccount(account){
@@ -2554,8 +2554,11 @@ function loadExternalEPG(){
     ];
     const merged={};
     const loaded=[];
+    const status=$('epgSourceStatus');
+    if(status)status.textContent='Baixando fontes XMLTV...';
     for(const source of sources){
       try{
+        if(status)status.textContent='Carregando '+source.name+'...';
         const res=source.type==='xml.gz'
           ? null
           : await fetchWithTimeout(source.url,30000);
@@ -2583,6 +2586,7 @@ function loadExternalEPG(){
       return externalEPG;
     }
     await dbPromise;
+    if(status)status.textContent='Nenhuma fonte EPG respondeu · verifique a conexão';
     return null;
   })().finally(()=>{
     externalEPGLoading=false;
