@@ -2163,6 +2163,7 @@ function setSectionHeading(view,label){
 
 /* ========= CENTRAL DE EVENTOS — THE SPORTS DB GRATUITO ========= */
 const KTV_EVENTS_API='https://www.thesportsdb.com/api/v1/json/123';
+const ktvBroadcastScheduleCache=new Map();
 let ktvEventsCache={day:'',items:[],loadedAt:0};
 let ktvEventsFilter='today';
 let ktvEventsBusy=false;
@@ -2180,15 +2181,73 @@ async function loadKTVFootballEvents(force=false){
   const days=Array.from({length:7},(_,i)=>ktvEventDateKey(i));
   const results=await Promise.all(days.map(async day=>{try{const r=await fetch(KTV_EVENTS_API+'/eventsday.php?d='+day+'&s=Soccer',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();return (j.events||[]).map(e=>({...e,_ktvDate:day}));}catch(err){console.warn('[Eventos] Falha ao consultar',day,err);return []}}));
   const unique=new Map();results.flat().forEach(e=>{const id=e.idEvent||[e.dateEvent,e.strHomeTeam,e.strAwayTeam].join('|');if(!unique.has(id))unique.set(id,e)});
-  ktvEventsCache={day:ktvEventDateKey(0),items:[...unique.values()].sort((a,b)=>String(a.dateEvent+a.strTime).localeCompare(String(b.dateEvent+b.strTime))),loadedAt:Date.now()};
+  const sorted=[...unique.values()].sort((a,b)=>String(a.dateEvent+a.strTime).localeCompare(String(b.dateEvent+b.strTime)));
+  await enrichKTVEventBroadcasts(sorted,force);
+  ktvEventsCache={day:ktvEventDateKey(0),items:sorted,loadedAt:Date.now()};
   return ktvEventsCache.items;
  }finally{ktvEventsBusy=false;}
 }
+function ktvBroadcastNormalize(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');}
 function ktvEventChannelMatch(name){
- const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
- const wanted=norm(name);if(!wanted)return null;
+ const wanted=ktvBroadcastNormalize(name);if(!wanted)return null;
  const channels=(cache.canais&&cache.canais.items)||[];
- return channels.find(ch=>norm(itemName(ch))===wanted)||channels.find(ch=>{const n=norm(itemName(ch));return n.length>4&&(n.includes(wanted)||wanted.includes(n))})||null;
+ const aliases={
+  globo:['tvglobo','globo'],
+  sportv:['sportv','sportv2','sportv3'],
+  premiere:['premiere','premiereclubes'],
+  espn:['espn','espn2','espn3','espn4','espn5','espn6'],
+  'tntsports':['tntsports','tnt'],
+  'cazetv':['cazetv'],
+  record:['recordtv','record'],
+  sbt:['sbt'],
+  band:['band','bandtv'],
+  'amazonprimevideo':['amazonprimevideo','primevideo'],
+  'paramountplus':['paramountplus'],
+  'disneyplus':['disneyplus'],
+  max:['max','hbomax']
+ };
+ const candidates=[wanted,...(Object.entries(aliases).find(([key,values])=>wanted===key||values.includes(wanted))?.[1]||[])];
+ return channels.find(ch=>{const n=ktvBroadcastNormalize(itemName(ch));return candidates.includes(n)})||
+  channels.find(ch=>{const n=ktvBroadcastNormalize(itemName(ch));return n.length>3&&candidates.some(v=>v.length>3&&(n.includes(v)||v.includes(n)))})||null;
+}
+function ktvEventTeamTokens(ev){
+ const norm=ktvBroadcastNormalize;
+ return [norm(ev.strHomeTeam),norm(ev.strAwayTeam)].filter(v=>v.length>2);
+}
+function ktvMatchTVSchedule(ev,tv){
+ const teams=ktvEventTeamTokens(ev);if(teams.length!==2)return [];
+ const title=ktvBroadcastNormalize(tv.strEvent||tv.strFilename||'');
+ const hit=teams.filter(t=>title.includes(t)).length;
+ if(hit===2)return true;
+ const home=ktvBroadcastNormalize(ev.strHomeTeam),away=ktvBroadcastNormalize(ev.strAwayTeam);
+ return title.includes(home.slice(0,Math.min(home.length,7)))&&title.includes(away.slice(0,Math.min(away.length,7)));
+}
+async function loadKTVBroadcastSchedule(day,force=false){
+ if(!day)return [];
+ const cached=ktvBroadcastScheduleCache.get(day);
+ if(!force&&cached&&Date.now()-cached.at<30*60*1000)return cached.items;
+ try{
+  const r=await fetch(KTV_EVENTS_API+'/eventstv.php?d='+encodeURIComponent(day)+'&s=Soccer',{cache:'no-store'});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const j=await r.json();
+  const items=j.tvevent||j.events||[];
+  ktvBroadcastScheduleCache.set(day,{items,at:Date.now()});
+  return items;
+ }catch(error){console.info('[Eventos] Grade de TV indisponível para '+day,error);return [];}
+}
+async function enrichKTVEventBroadcasts(events,force=false){
+ const days=[...new Set(events.map(e=>e.dateEvent).filter(Boolean))];
+ for(const day of days){
+  const schedule=await loadKTVBroadcastSchedule(day,force);
+  events.filter(e=>e.dateEvent===day).forEach(ev=>{
+   const matches=schedule.filter(tv=>ktvMatchTVSchedule(ev,tv));
+   const names=matches.map(tv=>tv.strChannel||tv.strTVStation||tv.strNetwork||'').filter(Boolean);
+   const existing=String(ev.strTVStation||'').split(',').map(v=>v.trim()).filter(Boolean);
+   ev._ktvBroadcasts=[...new Set([...existing,...names])];
+   ev._ktvBroadcastSource=names.length?'Grade de TV TheSportsDB':existing.length?'Dados do evento':'Não informado';
+  });
+ }
+ return events;
 }
 function renderKTVFootballEvents(){
  const root=$('conteudos');if(!root)return;
@@ -2204,11 +2263,12 @@ function renderKTVFootballEvents(){
  root.querySelectorAll('[data-event-watch]').forEach(b=>b.onclick=()=>{const ch=ktvEventChannelMatch(b.dataset.eventWatch);if(ch)playChannelById(itemId(ch),itemName(ch));else showKTVEventDetails(b.dataset.eventId)});
 }
 function ktvEventCard(e){
- const channelNames=String(e.strTVStation||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const channelNames=Array.isArray(e._ktvBroadcasts)?e._ktvBroadcasts:String(e.strTVStation||'').split(',').map(x=>x.trim()).filter(Boolean);
  const mapped=channelNames.map(ktvEventChannelMatch).find(Boolean);
- const broadcast=channelNames.length?'<span class="event-broadcast">TRANSMISSÃO INFORMADA</span>':'<span class="event-broadcast unknown">CANAL NÃO INFORMADO</span>';
+ const broadcast=channelNames.length?'<span class="event-broadcast">'+channelNames.map(ktvEventEscape).join(' · ')+'</span>':'<span class="event-broadcast unknown">TRANSMISSÃO NÃO INFORMADA</span>';
+ const channelHint=channelNames.length?(mapped?' · disponível na sua lista':' · não encontrado na sua lista'):' · aguardando informação da fonte';
  const id=ktvEventEscape(e.idEvent||'');
- return '<article class="event-card"><div class="event-datebox"><div class="event-time">'+ktvEventTime(e)+'</div><div class="event-date">'+ktvEventDate(e)+'</div></div><div><div class="event-league">'+ktvEventEscape(e.strLeague||e.strSeason||'Futebol')+'</div><div class="event-teams">'+ktvEventTeam(e.strHomeTeam,e.strHomeTeamBadge,'home')+'<div class="event-vs">VS</div>'+ktvEventTeam(e.strAwayTeam,e.strAwayTeamBadge,'away')+'</div><div class="event-status">'+broadcast+' '+(e.strStatus?'<span> · '+ktvEventEscape(e.strStatus)+'</span>':'')+'</div></div><div class="event-actions">'+(mapped?'<button class="event-action" type="button" data-event-watch="'+ktvEventEscape(itemName(mapped))+'" data-event-id="'+id+'">▶ Assistir</button>':'')+'<button class="event-action event-secondary" type="button" data-event-detail="'+id+'">Detalhes</button></div></article>';
+ return '<article class="event-card"><div class="event-datebox"><div class="event-time">'+ktvEventTime(e)+'</div><div class="event-date">'+ktvEventDate(e)+'</div></div><div><div class="event-league">'+ktvEventEscape(e.strLeague||e.strSeason||'Futebol')+'</div><div class="event-teams">'+ktvEventTeam(e.strHomeTeam,e.strHomeTeamBadge,'home')+'<div class="event-vs">VS</div>'+ktvEventTeam(e.strAwayTeam,e.strAwayTeamBadge,'away')+'</div><div class="event-status">'+broadcast+channelHint+' '+(e.strStatus?'<span> · '+ktvEventEscape(e.strStatus)+'</span>':'')+'</div></div><div class="event-actions">'+(mapped?'<button class="event-action" type="button" data-event-watch="'+ktvEventEscape(itemName(mapped))+'" data-event-id="'+id+'">▶ Assistir</button>':'')+'<button class="event-action event-secondary" type="button" data-event-detail="'+id+'">Detalhes</button></div></article>';
 }
 async function showKTVEventDetails(id){
  const event=ktvEventsCache.items.find(e=>String(e.idEvent)===String(id));if(!event)return;
@@ -2218,12 +2278,14 @@ async function showKTVEventDetails(id){
  if(!data){
   const get=async endpoint=>{try{const r=await fetch(KTV_EVENTS_API+'/'+endpoint+'?id='+encodeURIComponent(id));if(!r.ok)return null;return await r.json()}catch(_){return null}};
   const [lineup,tv]=await Promise.all([get('lookuplineup.php'),get('lookuptv.php')]);
-  data={lineup:(lineup&&lineup.lineup)||[],tv:(tv&&tv.tvevent)||[]};ktvEventDetails.set(String(id),data);
+  const schedule=await loadKTVBroadcastSchedule(event.dateEvent);
+  const scheduleMatches=schedule.filter(item=>ktvMatchTVSchedule(event,item));
+  data={lineup:(lineup&&lineup.lineup)||[],tv:[...((tv&&tv.tvevent)||[]),...scheduleMatches]};ktvEventDetails.set(String(id),data);
  }
  const lineups=data.lineup||[],tv=data.tv||[];
  const players=lineups.length?lineups.map(p=>'<p>'+ktvEventEscape(p.strPlayer||p.strName||'Jogador')+(p.strPosition?' · '+ktvEventEscape(p.strPosition):'')+(p.strTeam?' · '+ktvEventEscape(p.strTeam):'')+'</p>').join(''):'<p>Escalações ainda não disponibilizadas pela fonte.</p>';
- const channels=tv.map(t=>t.strChannel||t.strTVStation||'').filter(Boolean);
- const channelMarkup=channels.length?channels.map(n=>{const ch=ktvEventChannelMatch(n);return '<p>'+ktvEventEscape(n)+(ch?' · <button class="event-action" type="button" data-detail-watch="'+ktvEventEscape(itemName(ch))+'">Assistir no KamuflaTV</button>':' · canal não encontrado nas listas atuais')+'</p>'}).join(''):'<p>Nenhuma informação de transmissão retornada pela fonte.</p>';
+ const channels=[...new Set([...tv.map(t=>t.strChannel||t.strTVStation||t.strNetwork||''),...(event._ktvBroadcasts||[])].filter(Boolean))];
+ const channelMarkup=channels.length?channels.map(n=>{const ch=ktvEventChannelMatch(n);return '<p><strong>'+ktvEventEscape(n)+'</strong>'+(ch?' · <button class="event-action" type="button" data-detail-watch="'+ktvEventEscape(itemName(ch))+'">▶ Assistir na minha lista</button>':' · não cadastrado na sua lista de canais')+'</p>'}).join(''):'<p>Nenhuma informação de transmissão retornada pela fonte.</p>';
  target.innerHTML='<div class="event-detail"><h3>'+ktvEventEscape(event.strHomeTeam)+' x '+ktvEventEscape(event.strAwayTeam)+'</h3><div class="event-detail-grid"><div class="event-detail-block"><h4>Escalações</h4>'+players+'</div><div class="event-detail-block"><h4>Onde assistir?</h4>'+channelMarkup+'</div></div><p class="event-source-note">As escalações e canais são exibidos somente quando retornados pela fonte. A presença de um canal na lista não garante disponibilidade ou direito de transmissão.</p></div>';
  target.querySelectorAll('[data-detail-watch]').forEach(b=>b.onclick=()=>{const ch=ktvEventChannelMatch(b.dataset.detailWatch);if(ch)playChannelById(itemId(ch),itemName(ch))});
  target.scrollIntoView({behavior:'smooth',block:'nearest'});
