@@ -51321,7 +51321,13 @@ var Tp = /* @__PURE__ */ new Map(), Ep = /* @__PURE__ */ new Set(), Dp = "https:
 async function kp() {
 	return Op || (Op = (async () => {
 		try {
-			let [e, t] = await Promise.all([fetch(Dp + "epg.json", { cache: "no-cache" }), fetch(Dp + "guia.txt", { cache: "no-cache" })]);
+			let [e, t] = await Promise.all([fetch(Dp + "epg.json", {
+				cache: "no-cache",
+				signal: AbortSignal.timeout(12e3)
+			}), fetch(Dp + "guia.txt", {
+				cache: "no-cache",
+				signal: AbortSignal.timeout(12e3)
+			})]);
 			if (!e.ok) throw Error("EPG central Saimo indisponível: " + e.status);
 			let n = await e.json();
 			if (!n || typeof n != "object") throw Error("Formato do EPG Saimo inválido");
@@ -51404,34 +51410,46 @@ function Vp(e) {
 	return Fp(e);
 }
 async function Hp() {
-	if (Np) return !0;
-	if (Pp) return Pp;
-	let e = window.KamuflaTVBridge?.getEPG;
-	return !e || !Mp.length ? !1 : (Pp = (async () => {
-		let t = 0, n = /* @__PURE__ */ new Set(), r = Array.from({ length: Math.min(8, Mp.length) }, async () => {
-			for (; t < Mp.length;) {
-				let r = Mp[t++];
-				try {
-					let t = await jp(r);
-					t.length || (t = ((await e(r.id))?.programs || []).map((e, t) => {
-						let n = Ip(e.start), i = Ip(e.stop);
-						return !Number.isFinite(n.getTime()) || !Number.isFinite(i.getTime()) || i <= n ? null : {
-							id: r.id + "-" + n.getTime() + "-" + t,
-							title: String(e.title || "Programa"),
-							description: String(e.description || e.desc || ""),
-							startTime: n,
-							endTime: i,
-							category: e.category || void 0,
-							thumbnail: e.thumbnail || void 0
-						};
-					}).filter((e) => !!e)), Tp.set(Fp(r.id), t), n.add(Fp(r.id));
-				} catch {}
+	return Np ? !0 : Pp || (Mp.length ? (Pp = (async () => {
+		let e = /* @__PURE__ */ new Set();
+		await Promise.all(Mp.map(async (t) => {
+			try {
+				let n = await jp(t);
+				Tp.set(Fp(t.id), n), n.length && e.add(Fp(t.id));
+			} catch (e) {
+				console.warn("[EPG] Falha ao mapear canal Saimo:", t.name, e), Tp.set(Fp(t.id), []);
 			}
-		});
-		return await Promise.all(r), Np = !0, Lp(n), !0;
+		})), Np = !0, Lp(e);
+		let t = window.KamuflaTVBridge?.getEPG;
+		if (t) {
+			let e = 0, n = Array.from({ length: Math.min(6, Mp.length) }, async () => {
+				for (; e < Mp.length;) {
+					let n = Mp[e++];
+					if (!(Tp.get(Fp(n.id)) || []).length) try {
+						let e = ((await Promise.race([t(n.id), new Promise((e) => window.setTimeout(() => e(null), 1e4))]))?.programs || []).map((e, t) => {
+							let r = Ip(e.start), i = Ip(e.stop);
+							return !Number.isFinite(r.getTime()) || !Number.isFinite(i.getTime()) || i <= r ? null : {
+								id: n.id + "-" + r.getTime() + "-" + t,
+								title: String(e.title || "Programa"),
+								description: String(e.description || e.desc || ""),
+								startTime: r,
+								endTime: i,
+								category: e.category || void 0,
+								thumbnail: e.thumbnail || void 0
+							};
+						}).filter((e) => !!e);
+						e.length && (Tp.set(Fp(n.id), e), Lp(/* @__PURE__ */ new Set([Fp(n.id)])));
+					} catch (e) {
+						console.warn("[EPG] Fallback Xtream indisponível para:", n.name, e);
+					}
+				}
+			});
+			Promise.all(n);
+		}
+		return !0;
 	})().finally(() => {
 		Pp = null;
-	}), Pp);
+	}), Pp) : !1);
 }
 function Up(e) {
 	return {
@@ -87525,9 +87543,18 @@ function Fg({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 		}));
 		return t ? n.filter(({ canal: e }) => wp(e.name).includes(t)) : n;
 	}, [e, p]);
-	(0, x.useEffect)(() => (Hp(), zp(() => {
-		u((e) => e + 1), f(Bp());
-	})), []), (0, x.useEffect)(() => {
+	(0, x.useEffect)(() => {
+		let e = !0, t = () => {
+			e && (u((e) => e + 1), f(Bp()));
+		}, n = zp(t);
+		return Hp().then(() => {
+			e && t();
+		}).catch((t) => {
+			console.warn("[Guia] Não foi possível carregar a programação:", t), e && f(!0);
+		}), () => {
+			e = !1, n();
+		};
+	}, []), (0, x.useEffect)(() => {
 		let e = window.setInterval(() => s(Date.now()), 3e4);
 		return () => window.clearInterval(e);
 	}, []);
