@@ -2170,7 +2170,7 @@ const KTV_EVENT_LEAGUES=[
  {sport:'hockey',league:'nhl',name:'NHL',group:'Hóquei'},
  {sport:'baseball',league:'mlb',name:'MLB',group:'Beisebol'}
 ];
-let ktvEventsData=[],ktvEventsLoading=false,ktvEventsLastLoad=0,ktvEventsFilter='all',ktvEventsLeague='all',ktvEventsChannelTarget=null;
+let ktvEventsData=[],ktvEventsLoading=false,ktvEventsLastLoad=0,ktvEventsFilter='all',ktvEventsLeague='all',ktvEventsChannelTarget=null,ktvEventsChannelsPromise=null;
 const ktvEventNorm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function ktvEventDateKey(d){const x=new Date(d);return x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0');}
 function ktvEventDayOffset(iso){const a=new Date(iso),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((a-b)/86400000);}
@@ -2234,6 +2234,14 @@ function ktvEventsRender(message=''){
  const league=$('ktvEventsLeague');if(league)league.onchange=()=>{ktvEventsLeague=league.value;ktvEventsRender();};
  container.querySelectorAll('[data-event-watch]').forEach(b=>b.onclick=()=>ktvOpenEventChannels(b.dataset.eventWatch));
 }
+function ktvEnsureEventChannels(){
+ if(cache.canais&&cache.canais.loaded)return Promise.resolve(cache.canais.items||[]);
+ if(!ktvEventsChannelsPromise){
+  cache.canais.loading=true;
+  ktvEventsChannelsPromise=loadSectionData('canais').then(()=>cache.canais.items||[]).finally(()=>{cache.canais.loading=false;ktvEventsChannelsPromise=null;});
+ }
+ return ktvEventsChannelsPromise;
+}
 function ktvOpenEventChannels(eventId){
  const event=ktvEventsData.find(e=>e.id===String(eventId));if(!event)return;
  ktvEventsChannelTarget=event;
@@ -2251,13 +2259,14 @@ function ktvOpenEventChannels(eventId){
  $('ktvEventChannelClose').onclick=()=>{modal.style.display='none';};
  if(!cache.canais||!cache.canais.loaded){
   results.innerHTML='<p class="ktv-events-message">Carregando sua lista de canais…</p>';
-  loadSectionData('canais').then(()=>{if(modal.style.display==='flex')render();}).catch(()=>{results.innerHTML='<p class="ktv-events-message">Não foi possível carregar os canais.</p>';});
+  ktvEnsureEventChannels().then(()=>{if(modal.style.display==='flex')render();}).catch(()=>{results.innerHTML='<p class="ktv-events-message">Não foi possível carregar os canais.</p>';});
  }
 }
+if(!window.__ktvEventsAutoRefresh){window.__ktvEventsAutoRefresh=setInterval(()=>{if(state.view==='eventos'&&!document.hidden)ktvFetchEvents(true);},90000);}
 function renderKTVEvents(){
  ktvLoadCachedEvents();ktvEventsRender();
  if(!ktvEventsData.length||Date.now()-ktvEventsLastLoad>120000)ktvFetchEvents(false);
- if(!cache.canais||!cache.canais.loaded){if(!cache.canais.loading){cache.canais.loading=true;loadSectionData('canais').then(()=>{cache.canais.loading=false;}).catch(()=>{cache.canais.loading=false;});}}
+ if(!cache.canais||!cache.canais.loaded)ktvEnsureEventChannels().catch(()=>{});
 }
 function loadView(){
   const view = state.view;
