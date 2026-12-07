@@ -87837,7 +87837,25 @@ function Vg() {
 		return window.KamuflaSaimoPlayer = e, window.dispatchEvent(new CustomEvent("kamufla:saimo-ready")), () => {
 			window.KamuflaSaimoPlayer === e && delete window.KamuflaSaimoPlayer;
 		};
-	}, [p, f]);
+	}, [p, f]), (0, x.useEffect)(() => {
+		let e = document.getElementById("saimoPlayerRoot");
+		return e?.classList.toggle("kamufla-player-active", i), () => e?.classList.remove("kamufla-player-active");
+	}, [i]), (0, x.useEffect)(() => {
+		if (!i) return;
+		let e = (e) => {
+			let t = e.target, n = t?.tagName?.toLowerCase();
+			if (n === "input" || n === "textarea" || n === "select" || t?.isContentEditable || e.altKey || e.ctrlKey || e.metaKey) return;
+			let r = e.key.toLowerCase();
+			r === "escape" ? (e.preventDefault(), o ? s(!1) : c ? l(!1) : f()) : r === "g" ? (e.preventDefault(), s(!1), l((e) => !e)) : r === "e" ? (e.preventDefault(), l(!1), s((e) => !e)) : r === "arrowdown" ? (e.preventDefault(), g(1)) : r === "arrowup" && (e.preventDefault(), g(-1));
+		};
+		return document.addEventListener("keydown", e), () => document.removeEventListener("keydown", e);
+	}, [
+		i,
+		o,
+		c,
+		f,
+		g
+	]);
 	let m = (0, x.useMemo)(() => n.findIndex((t) => t.id === e?.id), [n, e]), h = (0, x.useMemo)(() => {
 		let e = u.trim().toLocaleLowerCase("pt-BR");
 		return e ? n.filter((t) => t.name.toLocaleLowerCase("pt-BR").includes(e)) : n;
