@@ -1669,6 +1669,7 @@ button,a,.card,.epg-row,.pepg-row{ -webkit-tap-highlight-color:transparent; }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
 <script src="./channel-registry.js"></script>
 <script>
 (function(){
@@ -2567,7 +2568,7 @@ function ktvReleaseItems(items){
   const list=Array.isArray(items)?items:[];
   const cutoff=Date.now()-5*365.25*86400000;
   const dated=list.filter(item=>{
-    const tag=String(item._catalogGenre||'').toLowerCase();
+    const tag=[item._catalogGenre,item._catalogId].join(' ').toLowerCase();
     if(/recent|lan[cç]amento|new|latest/.test(tag))return true;
     const date=ktvReleaseDate(item);
     return date>=cutoff&&date<=Date.now()+86400000;
@@ -2576,13 +2577,13 @@ function ktvReleaseItems(items){
   return list.slice().sort((a,b)=>ktvReleaseDate(b)-ktvReleaseDate(a))
     .slice(0,Math.min(list.length,Math.max(30,Math.ceil(list.length*.25))));
 }
-function ktvIsRelease(item){return ktvReleaseItems([item]).length>0;}
+function ktvIsRelease(item){const tag=String(item&&item._catalogGenre||'').toLowerCase();const date=ktvReleaseDate(item);return /recent|lan[cç]amento|new|latest/.test(tag)||(date>=Date.now()-5*365.25*86400000&&date<=Date.now()+86400000);}
 function ktvFeaturedItems(items){
   const list=Array.isArray(items)?items:[];
   const scored=list.map((item,index)=>{
     const rating=Number(item.rating||item.imdbRating||item.vote_average||0);
     const votes=Number(item.votes||item.imdbVotes||item.popularity||0);
-    const tags=[item._catalogGenre,...(item._catalogGenres||[])].join(' ').toLowerCase();
+    const tags=[item._catalogGenre,item._catalogId,...(item._catalogGenres||[])].join(' ').toLowerCase();
     const explicit=!!(item.featured||item._featured||item.popular||/popular|destaque|trending|top/.test(tags));
     return {item,index,score:(explicit?1000:0)+(rating>0?rating*10:0)+(votes>0?Math.min(40,Math.log10(votes+1)*5):0)};
   });
@@ -3206,7 +3207,19 @@ function play(url, title, isLive, item, view, resumeFromSaved){
   video.preload = 'auto';
   video.disablePictureInPicture = true;
 
-  if(window.Hls && Hls.isSupported() && (/\.m3u8/i.test(url) || (isLive && !/\.(mp4|mkv|webm|ts)(\?|$)/i.test(url)))){
+  if(isLive&&window.mpegts&&mpegts.isSupported()&&/\.ts(?:[?#]|$)/i.test(url)){
+    // MPEG-TS bruto não é reproduzido nativamente pela maioria dos navegadores.
+    // O mpegts.js transmuxa o fluxo para Media Source Extensions.
+    const tsPlayer=mpegts.createPlayer({type:'mpegts',isLive:true,url,hasAudio:true,hasVideo:true},{enableWorker:true,enableStashBuffer:true,stashInitialSize:128,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:6,liveBufferLatencyMinRemain:1});
+    state.player=tsPlayer;
+    tsPlayer.on(mpegts.Events.ERROR,(type,detail,info)=>{
+      console.warn('[MPEG-TS] Falha na transmissão:',type,detail,info||'');
+      if(state.player===tsPlayer&&!tryNextPlayerSource('erro MPEG-TS: '+detail)){
+        const note=$('playerCapabilityNote');if(note)note.textContent='O fluxo MPEG-TS falhou. Tente outra fonte do canal ou verifique se o servidor está online.';
+      }
+    });
+    tsPlayer.attachMediaElement(video);tsPlayer.load();tsPlayer.play().catch(()=>{});
+  } else if(window.Hls && Hls.isSupported() && (/\.m3u8/i.test(url) || (isLive && !/\.(mp4|mkv|webm|ts)(\?|$)/i.test(url)))){
     // ABR equilibrado: começa rápido, sobe para a maior qualidade estável e
     // mantém uma reserva de buffer para absorver oscilações da rede.
     state.player = new Hls({
@@ -4215,7 +4228,7 @@ async function ktvAddonCatalogs(view,includeAddons=true){
       const batches=await ktvPool(genres.map(async genre=>{
         const path='/catalog/'+type+'/'+c.id+(genre?'/genre='+encodeURIComponent(genre):'')+'.json';
         const d=await stremioGet(ktvBase(addon.url),path);
-        return (d.metas||[]).map(m=>({...m,_addonBase:ktvBase(addon.url),_addonName:addon.name||manifest.name||manifest.id,_catalogGenre:genre}));
+        return (d.metas||[]).map(m=>({...m,_addonBase:ktvBase(addon.url),_addonName:addon.name||manifest.name||manifest.id,_catalogId:c.id,_catalogGenre:genre}));
       }),4);
       for(const batch of batches)if(batch)all.push(...batch);
     }
@@ -4231,8 +4244,9 @@ function ktvAddonItems(view,metas,categories,items){
     const item=stremioItem(view,m,cat.category_id);
     item._addonBase=m._addonBase;item._addonName=m._addonName;
     item._catalogGenre=m._catalogGenre||'';
+    item._catalogId=m._catalogId||'';
     item._catalogGenres=item._catalogGenre?[item._catalogGenre]:[];
-    if(/popular|destaque|trending|top/i.test(item._catalogGenre))item.popular=true;
+    if(/popular|destaque|trending|top/i.test(item._catalogGenre+' '+item._catalogId))item.popular=true;
     if(view==='canais')item.stream_id=m.id;
     items.push(item);
   }
@@ -4296,7 +4310,7 @@ async function ktvLoadSection(view){
       if(!entry.item.genre&&item.genre)entry.item.genre=item.genre;
       if(item._catalogGenre){
         entry.item._catalogGenres=Array.from(new Set([...(entry.item._catalogGenres||[]),item._catalogGenre]));
-        if(/popular|destaque|trending|top/i.test(item._catalogGenre)){entry.item.popular=true;entry.item._catalogGenre=item._catalogGenre;}
+        if(/popular|destaque|trending|top/i.test(item._catalogGenre+' '+(item._catalogId||''))){entry.item.popular=true;entry.item._catalogGenre=item._catalogGenre;entry.item._catalogId=item._catalogId||entry.item._catalogId;}
       }
       if(!entry.item.rating&&item.rating)entry.item.rating=item.rating;
       continue;
