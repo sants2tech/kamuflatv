@@ -2211,6 +2211,25 @@ async function ktvFetchEvents(force=false){
    });
    const all=await Promise.race([request,timeout]);clearTimeout(timeoutId);
    if(!all.length)throw new Error('A API não retornou partidas de futebol');
+   // A API principal informa eventos e provedores; ESPN complementa placares/status quando houver correspondência.
+   try{
+    const now=new Date(),end=new Date(now);end.setDate(end.getDate()+2);
+    const dates=ktvEventDateKey(now)+'-'+ktvEventDateKey(end);
+    const leagues=KTV_EVENT_LEAGUES.filter(x=>x.sport==='soccer');
+    const scoreResults=await Promise.allSettled(leagues.map(async league=>{
+     const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+league.sport+'/'+league.league+'/scoreboard?dates='+dates+'&limit=100',{headers:{Accept:'application/json'},cache:'no-store'});
+     if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();return (data.events||[]).map(e=>ktvNormalizeEvent(e,league)).filter(Boolean);
+    }));
+    const scoreEvents=[];scoreResults.forEach(r=>{if(r.status==='fulfilled')scoreEvents.push(...r.value);});
+    const sameTeam=(a,b)=>{const x=ktvEventNorm(a),y=ktvEventNorm(b);return !!x&&!!y&&(x===y||x.includes(y)||y.includes(x));};
+    all.forEach(event=>{
+     const match=scoreEvents.find(candidate=>sameTeam(event.home.name,candidate.home.name)&&sameTeam(event.away.name,candidate.away.name)&&Math.abs(new Date(event.date)-new Date(candidate.date))<36*60*60*1000);
+     if(match){
+      if(match.home.score!==''||match.away.score!==''){event.home.score=match.home.score;event.away.score=match.away.score;}
+      if(match.state==='in'||match.completed){event.state=match.state;event.completed=match.completed;event.status=match.status;event.detail=match.detail||event.detail;}
+     }
+    });
+   }catch(scoreError){console.info('[Eventos] Complemento de placares indisponível:',scoreError&&scoreError.message||scoreError);}
    const seen=new Set();ktvEventsData=all.filter(e=>{if(seen.has(e.id))return false;seen.add(e.id);return true;}).sort((x,y)=>new Date(x.date)-new Date(y.date));
    ktvEventsLastLoad=Date.now();ktvWrite('ktv-events-reidoscanais-v1',JSON.stringify({at:ktvEventsLastLoad,items:ktvEventsData}));ktvEventsRender();
   }finally{clearTimeout(timeoutId);}
