@@ -2149,157 +2149,21 @@ function setSectionHeading(view,label){
 }
 
 
-/* ========= EVENTOS ESPORTIVOS SAIMO =========
-   Agenda oficial Saimo + correspondência com os canais presentes na lista do usuário.
-   A agenda informa horários, equipes, placar/estado e slugs dos canais; nenhum stream é obtido daqui. */
-const KTV_EVENTS_ENDPOINT='https://saimo-tv.com.br/api/events';
-let ktvEventsData=[];
-let ktvEventsFetchedAt=0;
-let ktvEventsPromise=null;
-let ktvEventsFilter='todos';
-let ktvEventsError='';
-let ktvEventsRenderToken=0;
-const ktvEventDateFmt=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short'});
-const ktvEventTimeFmt=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-function ktvEventSlug(value){
-  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-}
-function ktvEventChannelMatches(event,channels){
-  const players=Array.isArray(event.players)?event.players:[];
-  const matched=[],seen=new Set();
-  for(const player of players){
-    const slug=ktvEventSlug(String(player||'').split('/').filter(Boolean).pop()||'');
-    if(!slug)continue;
-    const compact=slug.replace(/-/g,'');
-    let found=channels.find(ch=>{
-      const name=ktvEventSlug(itemName(ch)),flat=name.replace(/-/g,'');
-      return flat===compact || (compact.length>=5&&(flat.startsWith(compact)||compact.startsWith(flat)));
-    });
-    if(!found){
-      const aliases={
-        'premiere-clubes':['premiere','premiere-hd','premiere-fc'],
-        'premiere':['premiere-clubes','premiere-hd'],
-        'globo-sp':['globo','globo-hd'],
-        'globo-rj':['globo','globo-hd'],
-        'band-sp':['band','band-hd'],
-        'record-sp':['record','record-hd'],
-        'sbt-sp':['sbt','sbt-hd'],
-        'n-sports':['nsports'],
-        'x-sports':['xsports']
-      };
-      for(const alias of aliases[slug]||[]){
-        const a=alias.replace(/-/g,'');
-        found=channels.find(ch=>ktvEventSlug(itemName(ch)).replace(/-/g,'')===a);
-        if(found)break;
-      }
-    }
-    if(found&&!seen.has(itemId(found))){seen.add(itemId(found));matched.push(found);}
-  }
-  return matched;
-}
-async function ktvLoadEvents(force=false){
-  if(!force&&ktvEventsData.length&&Date.now()-ktvEventsFetchedAt<60000)return ktvEventsData;
-  if(ktvEventsPromise)return ktvEventsPromise;
-  ktvEventsPromise=(async()=>{
-    ktvEventsError='';
-    const response=await fetchWithTimeout(KTV_EVENTS_ENDPOINT,10000);
-    if(!response.ok)throw new Error('Agenda Saimo respondeu HTTP '+response.status);
-    const payload=await response.json();
-    const rows=Array.isArray(payload)?payload:(Array.isArray(payload.events)?payload.events:Array.isArray(payload.jogos)?payload.jogos:[]);
-    if(!Array.isArray(rows))throw new Error('Formato da agenda não reconhecido.');
-    ktvEventsData=rows.filter(e=>e&&e.time_start&&e.teams);
-    ktvEventsFetchedAt=Date.now();
-    return ktvEventsData;
-  })().catch(error=>{
-    ktvEventsError=error&&error.message?error.message:'Não foi possível carregar a agenda.';
-    throw error;
-  }).finally(()=>{ktvEventsPromise=null;});
-  return ktvEventsPromise;
-}
-function ktvEventState(event,now){
-  const state=String(event.estado||'').toLowerCase();
-  const start=new Date(event.time_start).getTime();
-  const end=event.time_end?new Date(event.time_end).getTime():start+2*60*60*1000;
-  if(state==='post'||(Number.isFinite(end)&&now>end))return 'encerrado';
-  if(state==='in'||(now>=start&&now<=end))return 'ao-vivo';
-  return 'em-breve';
-}
-function ktvEventDayKey(timestamp){
-  const d=new Date(timestamp),n=new Date();
-  const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
-  const diff=Math.round((day(d)-day(n))/86400000);
-  return diff===0?'hoje':diff===1?'amanha':diff<0?'passado':'futuro';
-}
-function ktvEventCard(event,index,now){
-  const start=new Date(event.time_start).getTime(),status=ktvEventState(event,now);
-  const home=event.teams&&event.teams.home||{},away=event.teams&&event.teams.away||{},league=event.league||{};
-  const channels=ktvEventChannelMatches(event,cache.canais&&cache.canais.items||[]);
-  const when=Number.isFinite(start)?ktvEventTimeFmt.format(new Date(start)):'';
-  const dateLabel=Number.isFinite(start)?ktvEventDateFmt.format(new Date(start)):'';
-  const stateLabel=status==='ao-vivo'?'AO VIVO':status==='encerrado'?'ENCERRADO':'EM BREVE';
-  const score=String(event.placar||'').trim();
-  const progress=String(event.tempo||'').trim();
-  const logos=(name,url,side)=>url?'<img class="ktv-event-team-logo" src="'+esc(url)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<span class="ktv-event-team-fallback">'+esc(String(name||'?').slice(0,1).toUpperCase())+'</span>';
-  const channelButtons=channels.length?channels.map((ch,i)=>'<button class="ktv-event-watch" type="button" data-event-channel="'+esc(itemId(ch))+'">▶ '+(i?'Fonte '+(i+1):'Assistir em '+esc(itemName(ch)))+'</button>').join(''):'<span class="ktv-event-no-channel">Nenhum canal correspondente encontrado na sua lista</span>';
-  return '<article class="ktv-event-card '+(status==='ao-vivo'?'is-live':'')+'" data-event-index="'+index+'">'+
-    '<div class="ktv-event-card-top"><span class="ktv-event-league">'+(league.image?'<img src="'+esc(league.image)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+esc(league.name||'Evento esportivo')+'</span><span class="ktv-event-state '+(status==='ao-vivo'?'live':'')+'">'+(status==='ao-vivo'?'<i></i>':'')+stateLabel+'</span></div>'+
-    '<div class="ktv-event-match"><div class="ktv-event-team">'+logos(home.name,home.image,'home')+'<strong>'+esc(home.name||'Mandante')+'</strong></div>'+
-    '<div class="ktv-event-score">'+(score?'<b>'+esc(score)+'</b>':'<b class="ktv-event-time">'+when+'</b>')+(progress?'<small>'+esc(progress)+'</small>':(!score?'<small>'+dateLabel+'</small>':'<small>'+when+' · '+dateLabel+'</small>'))+'</div>'+
-    '<div class="ktv-event-team away">'+logos(away.name,away.image,'away')+'<strong>'+esc(away.name||'Visitante')+'</strong></div></div>'+
-    '<div class="ktv-event-channels">'+channelButtons+'</div></article>';
-}
-async function renderKTVEvents(force=false){
+/* ========= ATALHO PARA EVENTOS SAIMO =========
+   O site oficial restringe a API de Eventos a origens autorizadas.
+   O KamuflaTV abre a página oficial em vez de contornar essa proteção. */
+function renderKTVEvents(){
   const container=$('conteudos');if(!container)return;
-  const token=++ktvEventsRenderToken;
   container.className='ktv-events-page';container.style.display='';
-  container.innerHTML='<div class="status-msg"><div class="spinner"></div><br>Carregando agenda de eventos…</div>';
-  try{
-    if(!cache.canais.loaded&&!cache.canais.loading){
-      cache.canais.loading=true;
-      try{await loadSectionData('canais');}finally{cache.canais.loading=false;}
-    }else if(cache.canais.loading){
-      await new Promise(resolve=>{const wait=()=>cache.canais.loaded||!cache.canais.loading?resolve():setTimeout(wait,250);wait();});
-    }
-    const rows=await ktvLoadEvents(force);
-    if(token!==ktvEventsRenderToken||state.view!=='eventos')return;
-    const now=Date.now(),items=rows.map((event,index)=>({event,index,start:new Date(event.time_start).getTime(),status:ktvEventState(event,now),day:ktvEventDayKey(new Date(event.time_start).getTime())}))
-      .filter(x=>Number.isFinite(x.start)&&x.status!=='encerrado'&&x.day!=='passado')
-      .sort((a,b)=>a.start-b.start);
-    const filtered=items.filter(x=>{
-      if(ktvEventsFilter==='ao-vivo')return x.status==='ao-vivo';
-      if(ktvEventsFilter==='em-breve')return x.status==='em-breve';
-      if(ktvEventsFilter==='hoje')return x.day==='hoje';
-      if(ktvEventsFilter==='amanha')return x.day==='amanha';
-      return true;
-    });
-    const counts={
-      'ao-vivo':items.filter(x=>x.status==='ao-vivo').length,
-      'em-breve':items.filter(x=>x.status==='em-breve').length,
-      hoje:items.filter(x=>x.day==='hoje').length,
-      amanha:items.filter(x=>x.day==='amanha').length,
-      todos:items.length
-    };
-    const filters=[['ao-vivo','Ao vivo'],['em-breve','Em breve'],['hoje','Hoje'],['amanha','Amanhã'],['todos','Todos']];
-    const filterHtml=filters.map(([id,label])=>'<button type="button" class="ktv-event-filter '+(ktvEventsFilter===id?'active':'')+'" data-event-filter="'+id+'">'+label+' <b>'+counts[id]+'</b></button>').join('');
-    const cards=filtered.map(x=>ktvEventCard(x.event,x.index,now)).join('');
-    container.innerHTML='<div class="ktv-events-head"><div><p class="ktv-events-eyebrow">AGENDA ESPORTIVA</p><h3>Jogos do dia</h3><p>Partidas, placares e canais disponíveis na sua lista</p></div><button class="ktv-events-refresh" type="button" id="ktvEventsRefresh">↻ Atualizar</button></div>'+
-      '<div class="ktv-event-filters">'+filterHtml+'</div>'+
-      (filtered.length?'<div class="ktv-event-grid">'+cards+'</div>':'<div class="ktv-event-empty"><div>⚽</div><strong>'+(items.length?'Nenhum evento nesta categoria':'Nenhum evento disponível agora')+'</strong><span>'+(items.length?'Experimente outra categoria ou atualize a agenda.':'A agenda pode estar sem partidas programadas ou temporariamente indisponível.')+'</span></div>')+
-      '<p class="ktv-events-foot">Agenda: Saimo TV · A reprodução usa somente os canais presentes na sua lista KamuflaTV.</p>';
-    container.querySelectorAll('[data-event-filter]').forEach(button=>button.addEventListener('click',()=>{ktvEventsFilter=button.dataset.eventFilter;renderKTVEvents(false);}));
-    container.querySelector('#ktvEventsRefresh')?.addEventListener('click',()=>renderKTVEvents(true));
-    container.querySelectorAll('[data-event-channel]').forEach(button=>button.addEventListener('click',()=>{
-      const id=button.dataset.eventChannel;
-      const channel=(cache.canais.items||[]).find(ch=>String(itemId(ch))===String(id));
-      if(channel)playChannelById(id,itemName(channel));
-    }));
-  }catch(error){
-    if(token!==ktvEventsRenderToken||state.view!=='eventos')return;
-    container.innerHTML='<div class="ktv-event-empty"><div>⚠️</div><strong>Não foi possível carregar os eventos</strong><span>'+esc(ktvEventsError||error.message||'Falha de conexão com a agenda.')+'</span><button type="button" class="ktv-events-refresh" id="ktvEventsRetry">Tentar novamente</button></div>';
-    container.querySelector('#ktvEventsRetry')?.addEventListener('click',()=>renderKTVEvents(true));
-  }
+  container.innerHTML='<section class="ktv-events-landing">'+
+    '<div class="ktv-events-ball">⚽</div>'+
+    '<p class="ktv-events-eyebrow">AGENDA ESPORTIVA</p>'+
+    '<h3>Eventos ao vivo e próximos jogos</h3>'+
+    '<p class="ktv-events-description">Consulte partidas em andamento, próximos confrontos, horários, escudos, placares e os canais indicados pela agenda oficial do Saimo TV.</p>'+
+    '<a class="ktv-events-open" href="https://saimo-tv.com.br/eventos" target="_blank" rel="noopener noreferrer">Abrir Eventos Saimo <span aria-hidden="true">↗</span></a>'+
+    '<p class="ktv-events-foot">A agenda e os dados esportivos são fornecidos pelo Saimo TV. A página será aberta em uma nova aba.</p>'+
+    '</section>';
 }
-
 function loadView(){
   const view = state.view;
   const heading = $('sectionTitle');
@@ -5070,44 +4934,15 @@ keepScreenAwake();
 
 <style id="kamuflatv-events">
 .ktv-events-page{display:block!important;padding:4px 0 34px}
-.ktv-events-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:8px 0 18px}
-.ktv-events-eyebrow{margin:0 0 5px;color:var(--claro-red,#ef3340);font-size:.68rem;font-weight:800;letter-spacing:.16em}
-.ktv-events-head h3{margin:0;font-size:clamp(1.35rem,3vw,2rem);font-weight:800;letter-spacing:-.035em}
-.ktv-events-head p:last-child{margin:5px 0 0;color:var(--muted);font-size:.82rem}
-.ktv-events-refresh{border:1px solid var(--border);border-radius:9px;background:var(--soft);color:var(--text);padding:10px 14px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
-.ktv-event-filters{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 14px;scrollbar-width:none}
-.ktv-event-filters::-webkit-scrollbar{display:none}
-.ktv-event-filter{flex:0 0 auto;display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--text);padding:8px 13px;font:inherit;font-size:.74rem;cursor:pointer}
-.ktv-event-filter b{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border-radius:99px;background:rgba(128,128,128,.16);font-size:.65rem}
-.ktv-event-filter.active{background:var(--claro-red,#e51d36);border-color:var(--claro-red,#e51d36);color:#fff}
-.ktv-event-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:13px}
-.ktv-event-card{min-width:0;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--card, var(--soft));box-shadow:0 5px 18px rgba(0,0,0,.08)}
-.ktv-event-card.is-live{border-color:rgba(239,51,64,.5);box-shadow:0 0 0 1px rgba(239,51,64,.08),0 8px 22px rgba(0,0,0,.1)}
-.ktv-event-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
-.ktv-event-league{display:flex;align-items:center;gap:7px;min-width:0;color:var(--muted);font-size:.68rem;font-weight:700}
-.ktv-event-league img{width:19px;height:19px;object-fit:contain}
-.ktv-event-state{flex:0 0 auto;border-radius:99px;padding:5px 8px;background:rgba(128,128,128,.13);color:var(--muted);font-size:.59rem;font-weight:800;letter-spacing:.07em}
-.ktv-event-state.live{background:rgba(239,51,64,.13);color:#ef3340}
-.ktv-event-state i{display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#ef3340;box-shadow:0 0 0 3px rgba(239,51,64,.14)}
-.ktv-event-match{display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);align-items:center;gap:8px;min-height:90px}
-.ktv-event-team{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;text-align:center}
-.ktv-event-team.away{grid-column:3}
-.ktv-event-team-logo,.ktv-event-team-fallback{width:45px;height:45px;object-fit:contain}
-.ktv-event-team-fallback{display:grid;place-items:center;border-radius:50%;background:var(--soft);font-size:1.2rem;font-weight:800;color:var(--muted)}
-.ktv-event-team strong{max-width:100%;font-size:.77rem;line-height:1.25;overflow-wrap:anywhere}
-.ktv-event-score{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
-.ktv-event-score b{font-size:1.25rem;font-weight:900;letter-spacing:-.04em;white-space:nowrap}
-.ktv-event-score b.ktv-event-time{font-size:1.12rem}
-.ktv-event-score small{color:var(--muted);font-size:.65rem;white-space:nowrap}
-.ktv-event-channels{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
-.ktv-event-watch{border:0;border-radius:7px;background:var(--claro-red,#e51d36);color:#fff;padding:8px 10px;font:inherit;font-size:.68rem;font-weight:800;cursor:pointer}
-.ktv-event-watch:active{transform:scale(.97)}
-.ktv-event-no-channel{align-self:center;color:var(--muted);font-size:.67rem;line-height:1.4}
-.ktv-event-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:230px;padding:25px;text-align:center;border:1px dashed var(--border);border-radius:13px;color:var(--muted)}
-.ktv-event-empty>div{font-size:2rem}.ktv-event-empty strong{color:var(--text);font-size:.95rem}.ktv-event-empty span{max-width:440px;font-size:.76rem;line-height:1.5}
-.ktv-event-empty button{margin-top:8px}
-.ktv-events-foot{margin:16px 0 0;color:var(--muted);font-size:.66rem}
-@media(max-width:600px){.ktv-events-head{align-items:flex-start}.ktv-events-refresh{padding:8px 10px}.ktv-event-grid{grid-template-columns:1fr}.ktv-event-card{padding:12px}.ktv-event-match{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr)}}
+.ktv-events-landing{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:min(64vh,620px);padding:30px 22px;text-align:center;border:1px solid var(--border);border-radius:18px;background:radial-gradient(ellipse at 50% 0%,rgba(239,51,64,.13),transparent 60%),var(--card,var(--soft))}
+.ktv-events-ball{display:grid;place-items:center;width:76px;height:76px;margin-bottom:18px;border:1px solid rgba(239,51,64,.25);border-radius:50%;background:rgba(239,51,64,.1);font-size:2.5rem}
+.ktv-events-eyebrow{margin:0 0 7px;color:var(--claro-red,#ef3340);font-size:.68rem;font-weight:800;letter-spacing:.16em}
+.ktv-events-landing h3{max-width:600px;margin:0;font-size:clamp(1.45rem,4vw,2.25rem);font-weight:850;letter-spacing:-.04em}
+.ktv-events-description{max-width:570px;margin:12px 0 22px;color:var(--muted);font-size:.88rem;line-height:1.65}
+.ktv-events-open{display:inline-flex;align-items:center;gap:12px;padding:13px 19px;border-radius:10px;background:var(--claro-red,#e51d36);color:#fff;text-decoration:none;font-size:.84rem;font-weight:800;box-shadow:0 8px 22px rgba(229,29,54,.2);transition:transform .15s,filter .15s}
+.ktv-events-open:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.ktv-events-open span{font-size:1.1rem}
+.ktv-events-foot{max-width:570px;margin:18px 0 0;color:var(--muted);font-size:.68rem;line-height:1.5}
 </style>
 
 </body>
