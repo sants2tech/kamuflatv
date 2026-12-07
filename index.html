@@ -2028,7 +2028,8 @@ function stremioItem(view, m, categoryId){
   const genre = (m.genres || []).join(', ');
   const year = m.year || m.releaseInfo || '';
   if(view === 'canais') return {stream_id:m.id, name:m.name, stream_type:'live', stream_icon:m.logo || m.poster || '', category_id:categoryId};
-  const base = {name:m.name, rating:m.imdbRating || '', releaseDate:year, releasedate:year, year, plot:m.description || '', genre, category_id:categoryId};
+  const released=m.released||'';
+  const base = {name:m.name, rating:m.imdbRating || '', released, releaseDate:released||year, releasedate:released||year, year, plot:m.description || '', genre, category_id:categoryId};
   return view === 'filmes'
     ? {...base, stream_id:m.id, stream_icon:m.poster || '', container_extension:'mp4'}
     : {...base, series_id:m.id, cover:m.poster || ''};
@@ -2558,26 +2559,32 @@ setInterval(refreshEPGClock,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshEPGClock();});
 
 function ktvReleaseDate(item){
-  const raw=String(item&&(item.released||item.releaseDate||item.releasedate||item.year)||'').trim();
-  const match=raw.match(/(19|20)\d{2}/);
-  if(!match)return 0;
-  const year=Number(match[0]),full=raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-  return full?new Date(Number(full[1]),Number(full[2])-1,Number(full[3])).getTime():new Date(year,6,1).getTime();
+  const raw=String(item&&(item.released||item.releaseDate||item.releasedate)||'').trim();
+  if(!raw)return 0;
+  let match=raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|[T\s])/);
+  if(match){
+    const date=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
+    return Number.isNaN(date.getTime())?0:date.getTime();
+  }
+  match=raw.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
+  if(match){
+    const date=new Date(Number(match[3]),Number(match[2])-1,Number(match[1]));
+    return Number.isNaN(date.getTime())?0:date.getTime();
+  }
+  return 0;
 }
-function ktvReleaseItems(items){
+function ktvReleaseItems(items,view){
   const list=Array.isArray(items)?items:[];
-  const cutoff=Date.now()-5*365.25*86400000;
-  const dated=list.filter(item=>{
-    const tag=[item._catalogGenre,item._catalogId].join(' ').toLowerCase();
-    if(/recent|lan[cç]amento|new|latest/.test(tag))return true;
-    const date=ktvReleaseDate(item);
-    return date>=cutoff&&date<=Date.now()+86400000;
-  });
-  if(dated.length)return dated;
-  return list.slice().sort((a,b)=>ktvReleaseDate(b)-ktvReleaseDate(a))
-    .slice(0,Math.min(list.length,Math.max(30,Math.ceil(list.length*.25))));
+  const months=view==='series'?6:8;
+  const now=new Date(),cutoff=new Date(now);
+  cutoff.setMonth(cutoff.getMonth()-months);
+  const min=cutoff.getTime(),max=now.getTime();
+  return list.map((item,index)=>({item,index,date:ktvReleaseDate(item)}))
+    .filter(x=>x.date>=min&&x.date<=max)
+    .sort((a,b)=>b.date-a.date||a.index-b.index)
+    .map(x=>x.item);
 }
-function ktvIsRelease(item){const tag=String(item&&item._catalogGenre||'').toLowerCase();const date=ktvReleaseDate(item);return /recent|lan[cç]amento|new|latest/.test(tag)||(date>=Date.now()-5*365.25*86400000&&date<=Date.now()+86400000);}
+function ktvIsRelease(item,view){const date=ktvReleaseDate(item);const now=Date.now(),cutoff=new Date();cutoff.setMonth(cutoff.getMonth()-(view==='series'?6:8));return date>=cutoff.getTime()&&date<=now;}
 function ktvFeaturedItems(items){
   const list=Array.isArray(items)?items:[];
   const scored=list.map((item,index)=>{
@@ -2613,7 +2620,7 @@ function renderCategories(){
       btn.classList.add('active');
       const selected=btn.dataset.cat||'';state.categoryId=selected||null;
       const all=cache[state.view].items||[];
-      if(selected==='__ktv_releases')state.items=ktvReleaseItems(all);
+      if(selected==='__ktv_releases')state.items=ktvReleaseItems(all,state.view);
       else if(selected==='__ktv_featured'){const ids=ktvFeaturedItems(all);state.items=all.filter(item=>ids.has(itemId(item)));}
       else state.items=selected?all.filter(item=>String(state.view==='kids'?item._kidsCategoryId:item.category_id)===selected):all.slice();
       if(state.view==='canais')loadEPGGrid();
@@ -4257,10 +4264,10 @@ function ktvApplyCinemetaGenres(view,items,metas,categories){
   if(!['filmes','series'].includes(view)||!items.length)return;
   const byTitle=new Map();
   for(const m of metas||[]){
-    if(!m||!m.name||!Array.isArray(m.genres)||!m.genres.length)continue;
+    if(!m||!m.name)continue;
     const key=ktvNorm(m.name);if(!key)continue;
     const year=String(m.year||m.releaseInfo||'').slice(0,4);
-    const old=byTitle.get(key)||[];old.push({genres:m.genres,year,rating:m.imdbRating||m.rating||''});byTitle.set(key,old);
+    const old=byTitle.get(key)||[];old.push({genres:Array.isArray(m.genres)?m.genres:[],year,rating:m.imdbRating||m.rating||'',released:m.released||''});byTitle.set(key,old);
   }
   categories.length=0;
   const cats=new Map();
@@ -4268,7 +4275,13 @@ function ktvApplyCinemetaGenres(view,items,metas,categories){
     const key=ktvNorm(item.name||item.title),year=String(item.year||item.releaseDate||'').slice(0,4);
     const matches=byTitle.get(key)||[];
     const match=matches.find(x=>year&&x.year===year)||matches[0];
-    if(match){if(!String(item.genre||'').trim())item.genre=match.genres.join(', ');if(!item.rating&&match.rating)item.rating=match.rating;}
+    if(match){
+      if(!String(item.genre||'').trim()&&match.genres.length)item.genre=match.genres.join(', ');
+      if(!item.rating&&match.rating)item.rating=match.rating;
+      if(match.released&&!ktvReleaseDate(item)){
+        item.released=match.released;item.releaseDate=match.released;item.releasedate=match.released;
+      }
+    }
     const first=(String(item.genre||'').split(/[,|;]/)[0]||'').trim();
     const label=first?(STREMIO_GENRES_PT[first]||first):'Outros';
     if(!cats.has(label)){const id=String(cats.size+1);cats.set(label,id);categories.push({category_id:id,category_name:label,parent_id:0});}
@@ -4315,6 +4328,10 @@ async function ktvLoadSection(view){
         if(/popular|destaque|trending|top/i.test(item._catalogGenre+' '+(item._catalogId||''))){entry.item.popular=true;entry.item._catalogGenre=item._catalogGenre;entry.item._catalogId=item._catalogId||entry.item._catalogId;}
       }
       if(!entry.item.rating&&item.rating)entry.item.rating=item.rating;
+      if(!ktvReleaseDate(entry.item)&&ktvReleaseDate(item)){
+        entry.item.released=item.released||item.releaseDate||item.releasedate;
+        entry.item.releaseDate=entry.item.released;entry.item.releasedate=entry.item.released;
+      }
       continue;
     }
     if(ref)item._ktvAddonRefs=[ref];
@@ -4322,7 +4339,7 @@ async function ktvLoadSection(view){
   }
   cache[view]={categories,items:unique,loaded:true,loading:false,error:unique.length?null:(errors.join(' | ')||'Nenhum conteúdo encontrado para esta fonte.')};
   state.categories[view]=categories;
-  try{localStorage.setItem('ktv-catalog-v3-'+view,JSON.stringify({time:Date.now(),data:{categories,items:unique}}));}catch(_){}
+  try{localStorage.setItem('ktv-catalog-v4-'+view,JSON.stringify({time:Date.now(),data:{categories,items:unique}}));}catch(_){}
 }
 const ktvOriginalLoadSectionData=loadSectionData;
 loadSectionData=async function(view){
