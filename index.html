@@ -1620,7 +1620,10 @@ button,a,.card,.epg-row,.pepg-row{ -webkit-tap-highlight-color:transparent; }
       </button>
       <div class="pepg-categories" id="pepgCategories"></div>
       <div class="pepg-timeline-toolbar" id="pepgTimelineToolbar" style="display:none">
+        <button class="time-nav-btn" id="pepgDayPrev" type="button" onclick="shiftPlayerEPG(-1)" aria-label="Mostrar o dia anterior">◀ Ontem</button>
         <div id="pepgTimelineDate">Programação</div>
+        <button class="time-nav-btn" id="pepgDayNow" type="button" onclick="resetPlayerEPG()">Agora</button>
+        <button class="time-nav-btn" id="pepgDayNext" type="button" onclick="shiftPlayerEPG(1)" aria-label="Mostrar o próximo dia">Próximo ▶</button>
       </div>
       <div class="pepg-timeline-axis" id="pepgTimelineAxis" style="display:none"><div class="pepg-timeline-axis-label">CANAIS</div><div class="pepg-timeline-hours" id="pepgTimelineHours"></div></div>
       <div class="pepg-list" id="pepgList"></div>
@@ -3700,18 +3703,28 @@ function relatedMediaItems(view){
   return items.slice(0,100);
 }
 let playerGridRenderToken=0;
-let playerEPGOffsetHours = 0;
+let playerEPGOffsetDays = 0;
 let playerTimelineLimit = 120;
 const PLAYER_EPG_WINDOW_HOURS = 25;
-function shiftPlayerEPG(hours){
-  playerEPGOffsetHours=Math.max(-48,Math.min(168,playerEPGOffsetHours+hours));
+function shiftPlayerEPG(days){
+  playerEPGOffsetDays=Math.max(-1,Math.min(2,playerEPGOffsetDays+days));
+  const detail=$('pepgProgramDetail');if(detail)detail.hidden=true;
+  renderPlayerTimeline();
+}
+function resetPlayerEPG(){
+  playerEPGOffsetDays=0;
   const detail=$('pepgProgramDetail');if(detail)detail.hidden=true;
   renderPlayerTimeline();
 }
 function playerTimelineStart(){
-  const now=Date.now();
-  const base=Math.floor((now-60*60*1000)/(30*60*1000))*(30*60*1000);
-  return base+playerEPGOffsetHours*60*60*1000;
+  if(playerEPGOffsetDays===0){
+    const now=Date.now();
+    return Math.floor((now-60*60*1000)/(30*60*1000))*(30*60*1000);
+  }
+  const dayStart=new Date();
+  dayStart.setHours(0,0,0,0);
+  dayStart.setDate(dayStart.getDate()+playerEPGOffsetDays);
+  return dayStart.getTime();
 }
 function renderPlayerTimeline(){
   const list=$('pepgList'),axis=$('pepgTimelineAxis'),toolbar=$('pepgTimelineToolbar');
@@ -3720,6 +3733,10 @@ function renderPlayerTimeline(){
   if(!list.dataset.timelineScrollBound){list.dataset.timelineScrollBound='1';list.addEventListener('scroll',()=>{const hours=$('pepgTimelineHours');if(hours)hours.style.transform=`translateX(${-list.scrollLeft}px)`;},{passive:true});}
   const hoursHeader=$('pepgTimelineHours');if(hoursHeader)hoursHeader.style.transform=`translateX(${-list.scrollLeft}px)`;
   if(toolbar)toolbar.style.display='flex';
+  const prevDayButton=$('pepgDayPrev'),nextDayButton=$('pepgDayNext'),nowButton=$('pepgDayNow');
+  if(prevDayButton)prevDayButton.disabled=playerEPGOffsetDays<=-1;
+  if(nextDayButton)nextDayButton.disabled=playerEPGOffsetDays>=2;
+  if(nowButton)nowButton.disabled=playerEPGOffsetDays===0;
   if(axis)axis.style.display='grid';
   const start=playerTimelineStart(),end=start+PLAYER_EPG_WINDOW_HOURS*3600000,now=Date.now();
   const fmtDate=new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
