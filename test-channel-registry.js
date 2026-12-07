@@ -26,5 +26,7 @@ assert.equal(registry.resolve({ name: 'Globo Minas HD' }).record.id, 'cs:channel
 assert.equal(registry.resolve({ name: 'TV Globo MG' }).record.id, 'cs:channel:globo-minas');
 assert.equal(registry.resolve({ name: 'Globo SP HD' }).record.id, 'cs:channel:globo-sp');
 assert.equal(registry.resolve({ name: 'Globo' }), null);
+assert.equal(registry.compact('A&E HD ²'), registry.compact('A&E'));
+assert.equal(registry.compact('DISCOVERY TLC FHD H.265'), registry.compact('Discovery TLC'));
 
 console.log('channel-registry: OK');
