@@ -3204,7 +3204,9 @@ if(!window.__ktvVideoErrorFallback){
 async function abrirCanalNoPlayerSaimo(channel){
   const id=itemId(channel),name=itemName(channel);
   try{
-    const streams=await stremioStreams('tv',String(id));
+    // Canais vindos da lista Saimo já possuem URLs diretas; não devem depender do catálogo Stremio.
+    const directSources=Array.isArray(channel._saimoSources)?channel._saimoSources:[];
+    const streams=directSources.length?directSources:await stremioStreams('tv',String(id));
     if(!streams.length){window.alert('Nenhuma fonte disponível para este canal no momento.');return;}
     const sources=streams.map((stream,index)=>{
       const headers=(stream.behaviorHints&&stream.behaviorHints.proxyHeaders&&stream.behaviorHints.proxyHeaders.request)||stream.headers||{};
@@ -4553,7 +4555,7 @@ playStremio=async function(type,id,title,item,view){
 const ktvOriginalPlayChannelById=playChannelById;
 playChannelById=function(id,name){
   const channel=(cache.canais.items||[]).find(ch=>itemId(ch)===String(id));
-  if(channel&&channel._saimo){if(playerEPGVisible)togglePlayerEPG();state.currentChannelId=String(id);store.set('kamufla-last-live-channel',{id:String(id),name:String(name||itemName(channel))});rememberLiveChannel(id,name);playStremio('tv',id,name||itemName(channel),channel,'canais');return;}
+  if(channel&&channel._saimo){if(playerEPGVisible)togglePlayerEPG();state.currentChannelId=String(id);store.set('kamufla-last-live-channel',{id:String(id),name:String(name||itemName(channel))});rememberLiveChannel(id,name);void abrirCanalNoPlayerSaimo(channel);return;}
   const addon=channel&&channel._addonBase?channel:null;
   if(addon){if(playerEPGVisible)togglePlayerEPG();state.currentChannelId=String(id);playStremio('tv',id,name||itemName(channel),channel,'canais');return;}
   return ktvOriginalPlayChannelById(id,name);
@@ -4564,6 +4566,8 @@ openItem=async function(item,view){
   if(!item||!item._saimo)return ktvOriginalOpenItem(item,view);
   view=view||item._view||(item.series_id?'series':'filmes');
   if(itemCategoryBlocked(item,view)&&!promptParental(item,view))return;
+  // Um card de canal ao vivo sempre abre o player, nunca o catálogo de episódios.
+  if(view==='canais'){playChannelById(itemId(item),itemName(item));return;}
   if(view==='filmes'){showContentDetailModal(item,view,item.plot||'Sinopse não disponível para este conteúdo.',item.genre||'',item.rating||'HD',item.year||'',null);return;}
   try{
     const result=await ktvSeriesEpisodes(ktvGetVodMeta(item));
