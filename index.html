@@ -2172,8 +2172,9 @@ const KTV_EVENT_LEAGUES=[
 ];
 let ktvEventsData=[],ktvEventsLoading=false,ktvEventsLastLoad=0,ktvEventsFilter='all',ktvEventsLeague='all',ktvEventsChannelTarget=null,ktvEventsChannelsPromise=null;
 const ktvEventNorm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-function ktvEventDateKey(d){const x=new Date(d);return x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0');}
-function ktvEventDayOffset(iso){const a=new Date(iso),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((a-b)/86400000);}
+function ktvEventSPParts(d){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(d));const o={};p.forEach(x=>{if(x.type!=='literal')o[x.type]=Number(x.value);});return o;}
+function ktvEventDateKey(d){const p=ktvEventSPParts(d);return String(p.year)+String(p.month).padStart(2,'0')+String(p.day).padStart(2,'0');}
+function ktvEventDayOffset(iso){const a=ktvEventSPParts(iso),b=ktvEventSPParts(Date.now());return Math.round((Date.UTC(a.year,a.month-1,a.day)-Date.UTC(b.year,b.month-1,b.day))/86400000);}
 function ktvEventStatus(e){const t=e.status&&e.status.type||{},state=t.state||'';return state==='in'?'AO VIVO':t.completed?'ENCERRADO':t.shortDetail||t.detail||'AGENDADO';}
 function ktvEventTeam(c){const t=c&&c.team||{};return {name:t.displayName||t.name||t.abbreviation||'Equipe',abbr:t.abbreviation||'',logo:t.logo||((t.logos||[])[0]||{}).href||'',score:c&&c.score!=null?String(c.score):''};}
 function ktvNormalizeEvent(e,league){
@@ -2227,7 +2228,13 @@ async function ktvFetchEvents(force=false){
      if(match){
       if(match.home.score!==''||match.away.score!==''){event.home.score=match.home.score;event.away.score=match.away.score;}
       if(match.state==='in'||match.completed){event.state=match.state;event.completed=match.completed;event.status=match.status;event.detail=match.detail||event.detail;}
+      if(!event.broadcasts.length&&match.broadcasts.length)event.broadcasts=match.broadcasts;
      }
+    });
+    // ESPN também completa a agenda: não depende de a API principal listar todos os jogos do dia.
+    scoreEvents.forEach(candidate=>{
+     const exists=all.some(event=>sameTeam(event.home.name,candidate.home.name)&&sameTeam(event.away.name,candidate.away.name)&&Math.abs(new Date(event.date)-new Date(candidate.date))<36*60*60*1000);
+     if(!exists)all.push(candidate);
     });
    }catch(scoreError){console.info('[Eventos] Complemento de placares indisponível:',scoreError&&scoreError.message||scoreError);}
    const seen=new Set();ktvEventsData=all.filter(e=>{if(seen.has(e.id))return false;seen.add(e.id);return true;}).sort((x,y)=>new Date(x.date)-new Date(y.date));
