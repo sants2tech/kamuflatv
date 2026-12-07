@@ -26,6 +26,19 @@ A aplicação consulta os serviços de conteúdo e o XMLTV configurados no próp
 
 Edite o `index.html` e publique as alterações na branch `main`. Recomenda-se testar a aplicação em navegador desktop e no dispositivo de destino após cada atualização.
 
+## KamuflaTV Smart EPG
+
+O guia de programação combina o snapshot EPG próprio publicado em `/epg/` com o agregador [epg-xtream-personalizado](https://github.com/sants2tech/epg-xtream-personalizado) e fontes XMLTV complementares. O player tenta primeiro os arquivos locais do GitHub Pages e usa o agregador remoto como fallback automático.
+
+O workflow **KamuflaTV Smart EPG** sincroniza e valida os arquivos duas vezes ao dia (09:00 e 21:00 UTC), além de permitir execução manual em **Actions → KamuflaTV Smart EPG → Run workflow**. A validação verifica estrutura JSON, quantidade de canais, programas válidos e idade dos dados; em caso de falha, o snapshot anterior não é sobrescrito.
+
+Arquivos publicados:
+- `epg/epg-stremio.json`: programação por ID de canal;
+- `epg/biblioteca_canais.json`: identidade, aliases e mapeamento regional;
+- `epg/status.json`: horário e métricas da última sincronização.
+
+A Pesquisa Google não é usada para inventar ou inferir horários. A API Custom Search JSON está fechada para novos clientes e resultados de pesquisa não são uma grade estruturada. O sistema prioriza XMLTV, dados do provedor e fontes regionais/oficiais configuradas no agregador.
+
 ## Identidade de canais e EPG
 
 O arquivo `channel-registry.js` é a biblioteca de identidade usada pelo guia. Ela indexa o ID do catálogo, o nome canônico e os aliases publicados em `biblioteca_canais.json`. A resolução é conservadora: IDs têm prioridade; depois entram aliases exatos e equivalências regionais. Não existe mais um fuzzy global que possa associar uma afiliada de Minas à grade de São Paulo ou Brasília.
