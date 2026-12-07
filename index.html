@@ -1525,6 +1525,7 @@ button,a,.card,.epg-row,.pepg-row{ -webkit-tap-highlight-color:transparent; }
 #inlineSourceSetting select{min-width:200px}
 #playerSource option{background:#172334;color:#fff}
 </style>
+<link rel="stylesheet" href="./saimo-player/dist/player.css">
 </head>
 <body>
 
@@ -3200,16 +3201,64 @@ if(!window.__ktvVideoErrorFallback){
     },250);
   });
 }
+async function abrirCanalNoPlayerSaimo(channel){
+  const id=itemId(channel),name=itemName(channel);
+  try{
+    const streams=await stremioStreams('tv',String(id));
+    if(!streams.length){window.alert('Nenhuma fonte disponível para este canal no momento.');return;}
+    const sources=streams.map((stream,index)=>{
+      const headers=(stream.behaviorHints&&stream.behaviorHints.proxyHeaders&&stream.behaviorHints.proxyHeaders.request)||stream.headers||{};
+      return {
+        url:String(stream.url),
+        name:String(stream.name||stremioSourceLabel(stream,index)||('Fonte '+(index+1))),
+        quality:String(stream.quality||''),
+        referer:stream.referer||headers.Referer||headers.referer||undefined,
+        userAgent:stream.userAgent||headers['User-Agent']||headers['user-agent']||undefined,
+        keyId:stream.keyId||stream.kid||undefined,
+        key:stream.key||undefined
+      };
+    });
+    const list=liveChannelList().map((ch,index)=>({
+      id:itemId(ch),name:itemName(ch),url:String(ch.url||''),logo:itemImg(ch),
+      category:String(ch.category_name||ch.category||''),channelNumber:index+1,sources:[]
+    }));
+    const current={
+      id:String(id),name:String(name),url:sources[0].url,logo:itemImg(channel),
+      category:String(channel.category_name||channel.category||''),
+      channelNumber:Math.max(0,list.findIndex(ch=>ch.id===String(id)))+1,
+      sources
+    };
+    const api=window.KamuflaSaimoPlayer;
+    if(api&&typeof api.open==='function'){api.open({channel:current,channels:list});return;}
+    pendingPlaySources={list:sources.map((source,index)=>({url:source.url,label:source.name||('Fonte '+(index+1))})),index:0,ref:{type:'tv',id:String(id)}};
+    play(sources[0].url,name,true,{stream_id:id,name},'canais');
+  }catch(error){
+    console.warn('[KamuflaTV] Player Saimo indisponível; usando player legado:',error);
+    playStremio('tv',String(id),name,{stream_id:id,name},'canais');
+  }
+}
 function playChannelById(id, name){
   if(playerEPGVisible)togglePlayerEPG();
-  const channel = (cache.canais.items || []).find(ch => itemId(ch) === String(id));
-  if(channel && itemCategoryBlocked(channel,'canais') && !promptParental(channel,'canais')) return;
-  state.currentChannelId = String(id);
-  store.set('kamufla-last-live-channel', { id: String(id), name: String(name || '') });
+  const channel=(cache.canais.items||[]).find(ch=>itemId(ch)===String(id));
+  if(channel&&itemCategoryBlocked(channel,'canais')&&!promptParental(channel,'canais'))return;
+  state.currentChannelId=String(id);
+  store.set('kamufla-last-live-channel',{id:String(id),name:String(name||'')});
   rememberLiveChannel(id,name);
-  playStremio('tv', String(id), name, {stream_id: id, name: name}, 'canais');
+  if(window.KamuflaSaimoPlayer)void abrirCanalNoPlayerSaimo(channel||{stream_id:id,name:name||'Canal'});
+  else playStremio('tv',String(id),name,{stream_id:id,name:name},'canais');
 }
-window.playChannelById = playChannelById;
+window.playChannelById=playChannelById;
+window.KamuflaTVBridge={
+  getEPG:async id=>{
+    const channel=(cache.canais.items||[]).find(ch=>itemId(ch)===String(id));
+    if(!channel)return {programs:[]};
+    const result=await fetchEPGForChannel(channel);
+    return {programs:(result&&result.programs||[]).map(program=>({
+      start:program.start,stop:program.stop,title:playerProgramLabel(program),
+      desc:program.desc||program.description||'',category:program.category||''
+    }))};
+  }
+};
 
 let playerControlsActive=false,playerControlsTimer=null;
 function hidePlayerControls(){
@@ -4990,5 +5039,7 @@ keepScreenAwake();
 #playerEPGOverlay.tivimate-live-guide .timeline-live-line{background:#ef4444!important;box-shadow:0 0 9px #ef4444!important}
 @media(max-width:850px){#playerEPGOverlay.tivimate-live-guide .pepg-timeline-axis,#playerEPGOverlay.tivimate-live-guide .pepg-list.timeline-mode .timeline-channel-row{grid-template-columns:112px minmax(4500px,1fr)!important}#playerEPGOverlay.tivimate-live-guide .pepg-timeline-hours{grid-template-columns:repeat(25,180px);width:4500px;min-width:4500px}#playerEPGOverlay.tivimate-live-guide .pepg-list.timeline-mode .timeline-track{width:4500px;min-width:4500px}#playerEPGOverlay.tivimate-live-guide .pepg-timeline-axis-label{width:112px}}@media(max-width:600px){#playerOverlay{padding:8px!important}#playerOverlay .player-controls-bar{border-radius:16px!important;padding:7px!important;gap:5px!important}#playerOverlay .p-btn{width:34px!important;height:34px!important}}
 </style>
+<div id="saimoPlayerRoot"></div>
+<script type="module" src="./saimo-player/dist/player.js"></script>
 </body>
 </html>
