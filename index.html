@@ -2042,7 +2042,7 @@ async function loadSectionData(view){
   cache[view].error=null;
   if(state.categories) state.categories[view]=[];
   try{
-    ['ktv-catalog-v3-'+view,'ktv-saimo-channel-cache','ktv-saimo-vod-index'].forEach(k=>localStorage.removeItem(k));
+    ['ktv-catalog-v3-canais','ktv-catalog-v3-filmes','ktv-catalog-v3-series','ktv-saimo-channel-cache','ktv-saimo-vod-index','ktv-saimo-channels-url','ktv-saimo-vod-url','ktv-stremio-addons-v1','kamufla-last-live-channel','kamufla-recent-live-channels'].forEach(k=>localStorage.removeItem(k));
   }catch(_){}
 }
 async function stremioInfo(kind, item){
