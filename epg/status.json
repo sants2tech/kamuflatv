@@ -1,9 +1,9 @@
 {
   "service": "KamuflaTV Smart EPG",
   "status": "ok",
-  "updated_at": "2026-12-07T18:11:26.334351+00:00",
+  "updated_at": "2026-12-07T18:12:39.143050+00:00",
   "upstream": "sants2tech/epg-xtream-personalizado",
-  "upstream_generated_at": "2026-12-07T18:10:16.966179+00:00",
+  "upstream_generated_at": "2026-12-07T18:11:57.369750+00:00",
   "schedule_timezone": "America/Sao_Paulo",
   "schedule_time": "05:00",
   "channels_in_feed": 1095,
@@ -35,7 +35,6 @@
     "IPTV-ORG MeuGuia e Claro",
     "BrazilTVEPG Claro TV+, Vivo Play, Globoplay, Pluto TV, +SBT e XSports",
     "EPG Share Brasil, epg.pw, rootcoder e systemof",
-    "IPTV-com EPG Brasil",
     "EPG curto Xtream para canais sem grade nas fontes principais"
   ],
   "google_search": {
