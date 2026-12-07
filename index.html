@@ -2559,17 +2559,18 @@ setInterval(refreshEPGClock,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshEPGClock();});
 
 function ktvReleaseDate(item){
-  const raw=String(item&&(item.released||item.releaseDate||item.releasedate)||'').trim();
+  const raw=String(item&&(item.released||item.releaseDate||item.releasedate||item.release_date||item.premiere||item.firstReleased||item.releaseInfo)||'').trim();
   if(!raw)return 0;
+  if(/^\d{10,13}$/.test(raw)){const n=Number(raw);return raw.length===10?n*1000:n;}
   let match=raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|[T\s])/);
   if(match){
-    const date=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
-    return Number.isNaN(date.getTime())?0:date.getTime();
+    const y=Number(match[1]),m=Number(match[2]),d=Number(match[3]),date=new Date(y,m-1,d);
+    return date.getFullYear()===y&&date.getMonth()===m-1&&date.getDate()===d?date.getTime():0;
   }
   match=raw.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
   if(match){
-    const date=new Date(Number(match[3]),Number(match[2])-1,Number(match[1]));
-    return Number.isNaN(date.getTime())?0:date.getTime();
+    const d=Number(match[1]),m=Number(match[2]),y=Number(match[3]),date=new Date(y,m-1,d);
+    return date.getFullYear()===y&&date.getMonth()===m-1&&date.getDate()===d?date.getTime():0;
   }
   return 0;
 }
@@ -4232,12 +4233,21 @@ async function ktvAddonCatalogs(view,includeAddons=true){
     try{if(!manifest)manifest=await stremioGet(ktvBase(addon.url),'/manifest.json');}catch(_){continue;}
     const cats=(manifest.catalogs||[]).filter(c=>c.type===type);
     for(const c of cats){
+      const addonBase=ktvBase(addon.url),addonName=addon.name||manifest.name||manifest.id;
+      // Percorre páginas do catálogo geral do Cinemeta para enriquecer também os itens Saimo.
+      if(addon.metadataOnly){
+        try{
+          const metas=await stremioCatalog(addonBase,type,c.id,'',12);
+          for(const m of metas)all.push({...m,_addonBase:addonBase,_addonName:addonName,_catalogId:c.id,_catalogGenre:''});
+        }catch(error){console.warn('[KTV] Cinemeta catálogo '+c.id+':',error);}
+        continue;
+      }
       const extra=(c.extra||[]).find(x=>x.name==='genre');
       const genres=extra&&Array.isArray(extra.options)&&extra.options.length?extra.options.slice(0,40):[''];
       const batches=await ktvPool(genres.map(async genre=>{
         const path='/catalog/'+type+'/'+c.id+(genre?'/genre='+encodeURIComponent(genre):'')+'.json';
-        const d=await stremioGet(ktvBase(addon.url),path);
-        return (d.metas||[]).map(m=>({...m,_addonBase:ktvBase(addon.url),_addonName:addon.name||manifest.name||manifest.id,_catalogId:c.id,_catalogGenre:genre}));
+        const d=await stremioGet(addonBase,path);
+        return (d.metas||[]).map(m=>({...m,_addonBase:addonBase,_addonName:addonName,_catalogId:c.id,_catalogGenre:genre}));
       }),4);
       for(const batch of batches)if(batch)all.push(...batch);
     }
@@ -4267,7 +4277,7 @@ function ktvApplyCinemetaGenres(view,items,metas,categories){
     if(!m||!m.name)continue;
     const key=ktvNorm(m.name);if(!key)continue;
     const year=String(m.year||m.releaseInfo||'').slice(0,4);
-    const old=byTitle.get(key)||[];old.push({genres:Array.isArray(m.genres)?m.genres:[],year,rating:m.imdbRating||m.rating||'',released:m.released||''});byTitle.set(key,old);
+    const old=byTitle.get(key)||[];old.push({genres:Array.isArray(m.genres)?m.genres:[],year,rating:m.imdbRating||m.rating||'',released:m.released||m.releaseInfo||m.release_date||m.premiere||''});byTitle.set(key,old);
   }
   categories.length=0;
   const cats=new Map();
@@ -4339,7 +4349,7 @@ async function ktvLoadSection(view){
   }
   cache[view]={categories,items:unique,loaded:true,loading:false,error:unique.length?null:(errors.join(' | ')||'Nenhum conteúdo encontrado para esta fonte.')};
   state.categories[view]=categories;
-  try{localStorage.setItem('ktv-catalog-v4-'+view,JSON.stringify({time:Date.now(),data:{categories,items:unique}}));}catch(_){}
+  try{localStorage.setItem('ktv-catalog-v5-'+view,JSON.stringify({time:Date.now(),data:{categories,items:unique}}));}catch(_){}
 }
 const ktvOriginalLoadSectionData=loadSectionData;
 loadSectionData=async function(view){
