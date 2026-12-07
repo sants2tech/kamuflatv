@@ -4856,6 +4856,12 @@ keepScreenAwake();
 
 } catch(fatal){
   console.error('[KTV] ERRO FATAL', fatal);
+  // Um erro durante a inicialização não pode deixar a tela de carregamento presa.
+  const loadingScreen = document.getElementById('loadingScreen');
+  if(loadingScreen){
+    loadingScreen.classList.add('hidden');
+    setTimeout(()=>loadingScreen.remove(),500);
+  }
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;bottom:20px;right:20px;background:#e60000;color:#fff;padding:16px 16px;border-radius:8px;z-index:9999;font-family:monospace;max-width:420px;font-size:.8rem;box-shadow:0 6px 20px rgba(0,0,0,.5)';
   box.innerHTML = '<strong>⚠️ Erro fatal</strong><br>' + fatal.message + '<br><br><small>Abra o console (F12) para detalhes.</small>';
