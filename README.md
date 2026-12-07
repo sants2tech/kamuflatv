@@ -13,32 +13,21 @@ O projeto utiliza o arquivo `index.html` como ponto de entrada. Para publicar pe
 
 ## Estrutura
 
-- `index.html`: aplicação, estilos, navegação, player, catálogo e integração do guia de programação.
+- `index.html`: aplicação, estilos, navegação, player, catálogo e guia de programação.
 - `README.md`: instruções deste projeto.
 
 Não é necessário instalar Node.js, executar build ou manter servidor próprio para servir os arquivos estáticos.
 
 ## Integrações externas
 
-A aplicação consulta os serviços de conteúdo e o XMLTV configurados no próprio HTML. A disponibilidade de canais, filmes, séries, metadados e programação depende desses serviços externos, de suas credenciais, CORS e disponibilidade. O GitHub Pages hospeda apenas a interface; não fornece nem garante os fluxos de mídia.
+A aplicação consulta os serviços de conteúdo configurados no próprio HTML. A disponibilidade de canais, filmes, séries, metadados e programação depende do provedor, das credenciais, de CORS e da disponibilidade dos serviços. O GitHub Pages hospeda apenas a interface; não fornece nem garante os fluxos de mídia.
+
+## Guia de programação (EPG)
+
+O KamuflaTV consulta a programação diretamente na própria lista Xtream configurada, por canal, usando a ação `get_short_epg` da API do provedor. O guia, a grade temporal e as informações do player utilizam essa mesma origem.
+
+O repositório não mantém banco EPG próprio, snapshots JSON, biblioteca paralela de IDs, feeds XMLTV complementares nem rotina automática para sincronizar EPG. A quantidade de programas e o período disponível dependem do que o provedor/lista disponibiliza para cada canal. Se um canal não tiver programação na lista, o KamuflaTV exibirá que não há dados, sem inventar horários ou títulos.
 
 ## Atualizações
 
 Edite o `index.html` e publique as alterações na branch `main`. Recomenda-se testar a aplicação em navegador desktop e no dispositivo de destino após cada atualização.
-
-## KamuflaTV Smart EPG
-
-O guia de programação combina o snapshot EPG próprio publicado em `/epg/` com o agregador [epg-xtream-personalizado](https://github.com/sants2tech/epg-xtream-personalizado) e fontes XMLTV complementares. O player tenta primeiro os arquivos locais do GitHub Pages e usa o agregador remoto como fallback automático.
-
-O workflow **KamuflaTV Smart EPG** sincroniza e valida os arquivos diariamente às **05:00 (horário de Brasília / 08:00 UTC)**, mantendo uma janela de programação de **4 dias: ontem, hoje, amanhã e depois de amanhã**. Também permite execução manual em **Actions → KamuflaTV Smart EPG → Run workflow**. A validação verifica estrutura JSON, quantidade de canais, programas válidos, janela de datas e idade dos dados; em caso de falha, o snapshot anterior não é sobrescrito.
-
-Arquivos publicados:
-- `epg/epg-stremio.json`: programação por ID de canal;
-- `epg/biblioteca_canais.json`: biblioteca atual dos IDs Xtream usada para relacionar cada canal à sua programação;
-- `epg/status.json`: horário e métricas da última sincronização.
-
-A Pesquisa Google não é usada para inventar ou inferir horários. A API Custom Search JSON está fechada para novos clientes e resultados de pesquisa não são uma grade estruturada. O sistema prioriza XMLTV, dados do provedor e fontes regionais/oficiais configuradas no agregador.
-
-## Identidade de canais e EPG
-
-O arquivo `channel-registry.js` resolve os canais primeiro pelo `stream_id` Xtream atual e depois pelo nome/aliases exatos. A biblioteca é regenerada a partir do `channel_names` do feed atual; não reutiliza os IDs `cs:channel:*` do catálogo FrostStream antigo. A cobertura do `status.json` considera apenas programas com título real e horários válidos. Canais sem fonte compatível permanecem identificados como sem EPG, em vez de receberem horários ou títulos inventados.
