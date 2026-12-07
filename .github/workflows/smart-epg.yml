@@ -2,7 +2,7 @@ name: KamuflaTV Smart EPG
 
 on:
   schedule:
-    - cron: "0 9,21 * * *"
+    - cron: "0 8 * * *"
   workflow_dispatch:
   push:
     branches: [main]
