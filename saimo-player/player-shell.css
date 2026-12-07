@@ -135,3 +135,21 @@ html body #saimoPlayerRoot .saimo-shell-close{z-index:2147483000!important;point
 #saimoPlayerRoot .eg-overlay{z-index:2147482700!important;pointer-events:auto!important}
 #saimoPlayerRoot .eg{pointer-events:auto!important}
 @media(max-width:600px){#saimoPlayerRoot .kamufla-original-grid-btn{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}}
+
+
+/* Captura de entrada somente enquanto o player está aberto. */
+html body #saimoPlayerRoot.kamufla-player-active{
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+}
+html body #saimoPlayerRoot.kamufla-player-active .saimo-shell{
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+}
+html body #saimoPlayerRoot.kamufla-player-active .video-player-container{
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+}
+html body #saimoPlayerRoot.kamufla-player-active .video-element{
+  pointer-events:auto!important;
+}
