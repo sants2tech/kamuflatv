@@ -117,3 +117,21 @@ html body #saimoPlayerRoot .saimo-channel-panel{z-index:2147482600!important;poi
 html body #saimoPlayerRoot .eg-overlay{z-index:2147482700!important;pointer-events:auto!important}
 html body #saimoPlayerRoot .eg{pointer-events:auto!important}
 html body #saimoPlayerRoot .saimo-shell-close{z-index:2147483000!important;pointer-events:auto!important}
+
+/* Botões do player restaurados conforme o HTML original do KamuflaTV. */
+#saimoPlayerRoot .kamufla-original-grid-btn{
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  border:1px solid rgba(255,255,255,.11)!important;border-radius:11px!important;
+  background:rgba(255,255,255,.055)!important;color:#fff!important;cursor:pointer!important;
+  pointer-events:auto!important;touch-action:manipulation!important;
+}
+#saimoPlayerRoot .kamufla-original-grid-btn:first-of-type,
+#saimoPlayerRoot .kamufla-original-grid-btn.active{background:#b52b45!important;border-color:#e45a70!important}
+#saimoPlayerRoot .kamufla-original-grid-btn svg{width:20px!important;height:20px!important;display:block!important;pointer-events:none!important}
+#saimoPlayerRoot .kamufla-original-grid-btn:hover,
+#saimoPlayerRoot .kamufla-original-grid-btn:focus-visible{background:#24415e!important;border-color:#7ccfff!important;outline:2px solid #7ccfff!important;outline-offset:1px!important}
+#saimoPlayerRoot .saimo-channel-panel{z-index:2147482600!important;pointer-events:auto!important}
+#saimoPlayerRoot .eg-overlay{z-index:2147482700!important;pointer-events:auto!important}
+#saimoPlayerRoot .eg{pointer-events:auto!important}
+@media(max-width:600px){#saimoPlayerRoot .kamufla-original-grid-btn{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}}
