@@ -86458,56 +86458,55 @@ var cg = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 				children: /* @__PURE__ */ (0, X.jsxs)("div", {
 					className: "video-glass-controlbar",
 					children: [
-						f && /* @__PURE__ */ (0, X.jsxs)("button", {
-							className: `control-btn pill-channels-btn ${d ? "active" : "pulsing"}`,
-							onClick: () => {
-								yt(), f();
+						f && /* @__PURE__ */ (0, X.jsx)("button", {
+							type: "button",
+							className: `control-btn kamufla-original-grid-btn ${d ? "active" : ""}`,
+							onClick: (e) => {
+								e.stopPropagation(), yt(), f();
 							},
-							title: d ? "Fechar canais (C)" : "Abrir canais (C)",
+							title: d ? "Fechar grade de canais (G)" : "Grade de Canais (G)",
+							"aria-label": "Abrir grade de canais",
+							"aria-expanded": d,
 							"data-focusable": "true",
-							"aria-label": "Canais",
-							children: [/* @__PURE__ */ (0, X.jsxs)("svg", {
+							children: /* @__PURE__ */ (0, X.jsxs)("svg", {
 								viewBox: "0 0 24 24",
 								fill: "none",
 								stroke: "currentColor",
 								strokeWidth: "2",
+								strokeLinecap: "round",
+								strokeLinejoin: "round",
+								"aria-hidden": "true",
 								children: [
 									/* @__PURE__ */ (0, X.jsx)("rect", {
 										x: "3",
-										y: "4",
-										width: "18",
-										height: "16",
-										rx: "2"
+										y: "3",
+										width: "8",
+										height: "8",
+										rx: "1.5"
 									}),
-									/* @__PURE__ */ (0, X.jsx)("line", {
-										x1: "9",
-										y1: "4",
-										x2: "9",
-										y2: "20"
+									/* @__PURE__ */ (0, X.jsx)("rect", {
+										x: "13",
+										y: "3",
+										width: "8",
+										height: "8",
+										rx: "1.5"
 									}),
-									/* @__PURE__ */ (0, X.jsx)("line", {
-										x1: "14",
-										y1: "9",
-										x2: "18",
-										y2: "9"
+									/* @__PURE__ */ (0, X.jsx)("rect", {
+										x: "3",
+										y: "13",
+										width: "8",
+										height: "8",
+										rx: "1.5"
 									}),
-									/* @__PURE__ */ (0, X.jsx)("line", {
-										x1: "14",
-										y1: "13",
-										x2: "18",
-										y2: "13"
-									}),
-									/* @__PURE__ */ (0, X.jsx)("line", {
-										x1: "14",
-										y1: "17",
-										x2: "16",
-										y2: "17"
+									/* @__PURE__ */ (0, X.jsx)("rect", {
+										x: "13",
+										y: "13",
+										width: "8",
+										height: "8",
+										rx: "1.5"
 									})
 								]
-							}), /* @__PURE__ */ (0, X.jsx)("span", {
-								className: "pulse-indicator",
-								"aria-hidden": "true"
-							})]
+							})
 						}),
 						/* @__PURE__ */ (0, X.jsx)(Jh, { aoUsar: yt }),
 						m && /* @__PURE__ */ (0, X.jsx)("button", {
@@ -86608,50 +86607,32 @@ var cg = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 						}),
 						/* @__PURE__ */ (0, X.jsx)("div", { className: "controlbar-spacer" }),
 						/* @__PURE__ */ (0, X.jsx)("button", {
-							className: "control-btn",
-							onClick: () => {
-								yt(), r();
+							type: "button",
+							className: "control-btn kamufla-original-grid-btn",
+							onClick: (e) => {
+								e.stopPropagation(), yt(), r();
 							},
-							title: "Programação completa (G)",
+							title: "Grade de programação",
+							"aria-label": "Abrir grade de programação",
 							"data-focusable": "true",
 							children: /* @__PURE__ */ (0, X.jsxs)("svg", {
 								viewBox: "0 0 24 24",
 								fill: "none",
 								stroke: "currentColor",
 								strokeWidth: "2",
+								strokeLinecap: "round",
+								strokeLinejoin: "round",
+								"aria-hidden": "true",
 								children: [
 									/* @__PURE__ */ (0, X.jsx)("rect", {
 										x: "3",
 										y: "4",
 										width: "18",
 										height: "18",
-										rx: "2",
-										ry: "2"
+										rx: "2"
 									}),
-									/* @__PURE__ */ (0, X.jsx)("line", {
-										x1: "16",
-										y1: "2",
-										x2: "16",
-										y2: "6"
-									}),
-									/* @__PURE__ */ (0, X.jsx)("line", {
-										x1: "8",
-										y1: "2",
-										x2: "8",
-										y2: "6"
-									}),
-									/* @__PURE__ */ (0, X.jsx)("line", {
-										x1: "3",
-										y1: "10",
-										x2: "21",
-										y2: "10"
-									}),
-									/* @__PURE__ */ (0, X.jsx)("circle", {
-										cx: "12",
-										cy: "15",
-										r: "2",
-										fill: "currentColor"
-									})
+									/* @__PURE__ */ (0, X.jsx)("path", { d: "M16 2v4M8 2v4M3 10h18" }),
+									/* @__PURE__ */ (0, X.jsx)("path", { d: "M8 14h3M8 17h7" })
 								]
 							})
 						}),
@@ -87870,48 +87851,6 @@ function Vg() {
 		role: "dialog",
 		"aria-label": "Player ao vivo KamuflaTV",
 		children: [
-			/* @__PURE__ */ (0, X.jsxs)("div", {
-				className: "saimo-player-launcher",
-				role: "toolbar",
-				"aria-label": "Abrir grades do player",
-				children: [/* @__PURE__ */ (0, X.jsxs)("button", {
-					type: "button",
-					onClick: () => {
-						s(!1), l((e) => !e);
-					},
-					"aria-expanded": c,
-					"aria-label": "Abrir grade de canais",
-					children: [/* @__PURE__ */ (0, X.jsxs)("svg", {
-						viewBox: "0 0 24 24",
-						"aria-hidden": "true",
-						children: [/* @__PURE__ */ (0, X.jsx)("rect", {
-							x: "3",
-							y: "4",
-							width: "18",
-							height: "16",
-							rx: "2"
-						}), /* @__PURE__ */ (0, X.jsx)("path", { d: "M9 4v16M14 9h4M14 13h4M14 17h2" })]
-					}), /* @__PURE__ */ (0, X.jsx)("span", { children: "Canais" })]
-				}), /* @__PURE__ */ (0, X.jsxs)("button", {
-					type: "button",
-					onClick: () => {
-						l(!1), s(!0);
-					},
-					"aria-expanded": o,
-					"aria-label": "Abrir grade de programação",
-					children: [/* @__PURE__ */ (0, X.jsxs)("svg", {
-						viewBox: "0 0 24 24",
-						"aria-hidden": "true",
-						children: [/* @__PURE__ */ (0, X.jsx)("rect", {
-							x: "3",
-							y: "4",
-							width: "18",
-							height: "18",
-							rx: "2"
-						}), /* @__PURE__ */ (0, X.jsx)("path", { d: "M16 2v4M8 2v4M3 10h18M8 14h3M8 17h7" })]
-					}), /* @__PURE__ */ (0, X.jsx)("span", { children: "Programação" })]
-				})]
-			}),
 			/* @__PURE__ */ (0, X.jsx)(cg, {
 				channel: e,
 				channelNumber: Math.max(0, m) + 1,
