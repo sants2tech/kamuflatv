@@ -85,6 +85,21 @@ def main() -> int:
     if programme_count < MIN_PROGRAMMES:
         raise ValueError(f"Poucos programas válidos: {programme_count}")
 
+    coverage_sources: dict[str, int] = {}
+    for record in records:
+        source = str(record.get("coverage_source") or "sem_classificacao")
+        coverage_sources[source] = coverage_sources.get(source, 0) + 1
+    xmltv_matched = coverage_sources.get("xmltv_source", 0)
+    preserved_previous = coverage_sources.get("previous_valid_epg", 0)
+    placeholder_programmes = sum(
+        1 for programs in channels.values()
+        if isinstance(programs, list)
+        for item in programs
+        if isinstance(item, dict)
+        and any(marker in str(item.get("title") or "").casefold()
+                for marker in ("programação contínua", "no data", "no programmes"))
+    )
+
     generated_at = epg.get("generated_at")
     if not generated_at:
         raise ValueError("EPG sem generated_at; atualização não confiável")
@@ -102,7 +117,11 @@ def main() -> int:
         "channels_with_programmes": mapped_count,
         "channel_library_size": len(records),
         "valid_programmes": programme_count,
-        "coverage_percent": round(mapped_count * 100 / channel_count, 2),
+        "placeholder_programmes": placeholder_programmes,
+        "channels_with_xmltv_source": xmltv_matched,
+        "channels_using_previous_valid_epg": preserved_previous,
+        "coverage_sources": coverage_sources,
+        "channels_with_programmes_percent": round(mapped_count * 100 / channel_count, 2),
         "sources": [
             "EPG Xtream do provedor",
             "fontes XMLTV complementares",
