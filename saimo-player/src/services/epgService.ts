@@ -119,40 +119,65 @@ export function epgKey(id: string): string { return key(id); }
 export async function fetchRealEPG(): Promise<boolean> {
   if (ready) return true;
   if (loading) return loading;
-  const getEPG = window.KamuflaTVBridge?.getEPG;
-  if (!getEPG || !channels.length) return false;
+  if (!channels.length) return false;
+
   loading = (async () => {
-    let cursor = 0;
     const changed = new Set<string>();
-    const workers = Array.from({ length: Math.min(8, channels.length) }, async () => {
-      while (cursor < channels.length) {
-        const channel = channels[cursor++];
-        try {
-          // A lista Saimo é a fonte prioritária; Xtream fica como reserva.
-          let programs = await getSaimoPrograms(channel);
-          if (!programs.length) {
-            const result = await getEPG(channel.id);
-            programs = (result?.programs || []).map((raw, index) => {
-            const startTime = toDate(raw.start), endTime = toDate(raw.stop);
-            if (!Number.isFinite(startTime.getTime()) || !Number.isFinite(endTime.getTime()) || endTime <= startTime) return null;
-            return {
-              id: channel.id + '-' + startTime.getTime() + '-' + index,
-              title: String(raw.title || 'Programa'),
-              description: String(raw.description || raw.desc || ''),
-              startTime, endTime,
-              category: raw.category || undefined,
-              thumbnail: raw.thumbnail || undefined,
-            } satisfies Program;
-            }).filter((p): p is Program => !!p);
-          }
-          cache.set(key(channel.id), programs);
-          changed.add(key(channel.id));
-        } catch {}
+    // Primeiro carrega a fonte central Saimo uma única vez e preenche a grade
+    // sem esperar consultas Xtream individuais de centenas de canais.
+    await Promise.all(channels.map(async (channel) => {
+      try {
+        const programs = await getSaimoPrograms(channel);
+        cache.set(key(channel.id), programs);
+        if (programs.length) changed.add(key(channel.id));
+      } catch (error) {
+        console.warn('[EPG] Falha ao mapear canal Saimo:', channel.name, error);
+        cache.set(key(channel.id), []);
       }
-    });
-    await Promise.all(workers);
+    }));
+
+    // A grade já pode ser exibida: ausência de dados vira "Sem programação",
+    // nunca um estado infinito de carregamento.
     ready = true;
     emit(changed);
+
+    // Xtream é apenas complemento para canais sem programação Saimo.
+    // Roda em segundo plano para não bloquear a abertura da grade.
+    const getEPG = window.KamuflaTVBridge?.getEPG;
+    if (getEPG) {
+      let cursor = 0;
+      const workers = Array.from({ length: Math.min(6, channels.length) }, async () => {
+        while (cursor < channels.length) {
+          const channel = channels[cursor++];
+          if ((cache.get(key(channel.id)) || []).length) continue;
+          try {
+            const result = await Promise.race([
+              getEPG(channel.id),
+              new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 10000)),
+            ]);
+            const programs = (result?.programs || []).map((raw, index) => {
+              const startTime = toDate(raw.start), endTime = toDate(raw.stop);
+              if (!Number.isFinite(startTime.getTime()) || !Number.isFinite(endTime.getTime()) || endTime <= startTime) return null;
+              return {
+                id: channel.id + '-' + startTime.getTime() + '-' + index,
+                title: String(raw.title || 'Programa'),
+                description: String(raw.description || raw.desc || ''),
+                startTime, endTime,
+                category: raw.category || undefined,
+                thumbnail: raw.thumbnail || undefined,
+              } satisfies Program;
+            }).filter((p): p is Program => !!p);
+            if (programs.length) {
+              cache.set(key(channel.id), programs);
+              emit(new Set([key(channel.id)]));
+            }
+          } catch (error) {
+            console.warn('[EPG] Fallback Xtream indisponível para:', channel.name, error);
+          }
+        }
+      });
+      void Promise.all(workers);
+    }
     return true;
   })().finally(() => { loading = null; });
   return loading;
