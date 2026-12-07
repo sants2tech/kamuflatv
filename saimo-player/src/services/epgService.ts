@@ -10,6 +10,83 @@ declare global { interface Window { KamuflaTVBridge?: Bridge } }
 
 const cache = new Map<string, Program[]>();
 const listeners = new Set<Listener>();
+/**
+ * EPG publicado pela lista Saimo. O arquivo central já contém os horários
+ * compilados; guia.txt associa o nome do canal ao slug do Guia de TV ou código
+ * do MeuGuia. Mantemos cache em memória para não baixar a grade por canal.
+ */
+const SAIMO_CHANNELS_BASE = 'https://canais-saimo.pages.dev/';
+type SaimoCentral = {
+  g?: Record<string, Array<[number, number, string, string?]>>;
+  m?: Record<string, Array<[number, number, string, string?]>>;
+};
+type SaimoTables = { meuguia: Record<string,string>; guiadetv: Record<string,string> };
+let saimoPromise: Promise<{ central: SaimoCentral; tables: SaimoTables } | null> | null = null;
+
+async function loadSaimoGuide() {
+  if (saimoPromise) return saimoPromise;
+  saimoPromise = (async () => {
+    try {
+      const [centralResponse, tablesResponse] = await Promise.all([
+        fetch(SAIMO_CHANNELS_BASE + 'epg.json', { cache: 'no-cache' }),
+        fetch(SAIMO_CHANNELS_BASE + 'guia.txt', { cache: 'no-cache' }),
+      ]);
+      if (!centralResponse.ok) throw new Error('EPG central Saimo indisponível: ' + centralResponse.status);
+      const central = await centralResponse.json() as SaimoCentral;
+      if (!central || typeof central !== 'object') throw new Error('Formato do EPG Saimo inválido');
+      const tables: SaimoTables = { meuguia: {}, guiadetv: {} };
+      if (tablesResponse.ok) {
+        const text = await tablesResponse.text();
+        for (const line of text.split(/\\r?\\n/)) {
+          if (!line.trim() || line.trimStart().startsWith('#')) continue;
+          const [kind, channelName = '', value = ''] = line.split('\\t').map(part => part.trim());
+          if (!channelName || !value) continue;
+          if (kind === 'meuguia') tables.meuguia[normalise(channelName)] = value;
+          if (kind === 'guiadetv') {
+            const slug = value.match(/(?:guiadetv\\.com\\/canal\\/)?([^/?#]+)\\/?$/i)?.[1] || value;
+            tables.guiadetv[normalise(channelName)] = slug;
+          }
+        }
+      }
+      return { central, tables };
+    } catch (error) {
+      console.warn('[EPG Saimo] Não foi possível carregar o guia publicado:', error);
+      saimoPromise = null;
+      return null;
+    }
+  })();
+  return saimoPromise;
+}
+
+function saimoPrograms(rows: Array<[number, number, string, string?]> | undefined, channelId: string, description: boolean): Program[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.map(([start, stop, title, extra], index) => {
+    const startTime = new Date(Number(start) * 1000);
+    const endTime = new Date(Number(stop) * 1000);
+    if (!Number.isFinite(startTime.getTime()) || !Number.isFinite(endTime.getTime()) || endTime <= startTime || !title) return null;
+    return {
+      id: channelId + '-saimo-' + start + '-' + index,
+      title: String(title),
+      description: description ? String(extra || '') : '',
+      startTime,
+      endTime,
+      category: description ? undefined : String(extra || '') || undefined,
+    } satisfies Program;
+  }).filter((program): program is Program => !!program);
+}
+
+async function getSaimoPrograms(channel: Channel): Promise<Program[]> {
+  const loaded = await loadSaimoGuide();
+  if (!loaded) return [];
+  const name = normalise(channel.name);
+  const slug = loaded.tables.guiadetv[name];
+  const code = loaded.tables.meuguia[name];
+  // O Saimo central guarda g=GuiaDeTV e m=MeuGuia; horários são Unix em segundos.
+  const fromGuide = slug ? saimoPrograms(loaded.central.g?.[slug], channel.id, true) : [];
+  if (fromGuide.length) return fromGuide;
+  return code ? saimoPrograms(loaded.central.m?.[code], channel.id, false) : [];
+}
+
 let channels: Channel[] = [];
 let ready = false;
 let loading: Promise<boolean> | null = null;
@@ -51,8 +128,11 @@ export async function fetchRealEPG(): Promise<boolean> {
       while (cursor < channels.length) {
         const channel = channels[cursor++];
         try {
-          const result = await getEPG(channel.id);
-          const programs = (result?.programs || []).map((raw, index) => {
+          // A lista Saimo é a fonte prioritária; Xtream fica como reserva.
+          let programs = await getSaimoPrograms(channel);
+          if (!programs.length) {
+            const result = await getEPG(channel.id);
+            programs = (result?.programs || []).map((raw, index) => {
             const startTime = toDate(raw.start), endTime = toDate(raw.stop);
             if (!Number.isFinite(startTime.getTime()) || !Number.isFinite(endTime.getTime()) || endTime <= startTime) return null;
             return {
@@ -63,7 +143,8 @@ export async function fetchRealEPG(): Promise<boolean> {
               category: raw.category || undefined,
               thumbnail: raw.thumbnail || undefined,
             } satisfies Program;
-          }).filter((p): p is Program => !!p);
+            }).filter((p): p is Program => !!p);
+          }
           cache.set(key(channel.id), programs);
           changed.add(key(channel.id));
         } catch {}
