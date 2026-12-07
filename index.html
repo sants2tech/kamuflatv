@@ -2539,33 +2539,67 @@ function loadExternalEPG(){
   externalEPGLoading = true;
   externalEPGPromise=(async()=>{
     const status=$('epgSourceStatus');
-    if(status)status.textContent='Carregando EPG oficial do KamuflaTV...';
+    if(status)status.textContent='Carregando índice e fontes complementares de EPG...';
+    const parsed={};
+    const reports=[];
+    // Carrega a biblioteca de identidade. Sem ela, aliases e IDs XMLTV nunca eram usados.
     try{
-      // Índice gerado a partir dos stream_id reais da conta Xtream.
-      // Evita baixar XMLTV gigante ou depender do catálogo Stremio/FrostStream.
+      const dbResponse=await fetchWithTimeout(CHANNEL_DB_URL+'?v='+Date.now(),30000);
+      if(!dbResponse.ok)throw new Error('HTTP '+dbResponse.status);
+      const db=await dbResponse.json();
+      const records=Array.isArray(db.channels)?db.channels:[];
+      externalChannelDB=new Map(records.filter(x=>x&&x.id).map(x=>[String(x.id),x]));
+      channelRegistry=window.KTVChannelRegistry?window.KTVChannelRegistry.build(records):null;
+      reports.push('biblioteca '+records.length);
+      console.info('[EPG] Biblioteca de canais carregada:',records.length);
+    }catch(error){
+      console.warn('[EPG] Biblioteca de identidade indisponível:',error);
+    }
+
+    // Índice rápido por stream_id da lista principal.
+    try{
       const response=await fetchWithTimeout(EPG_JSON_URL+'?v='+Date.now(),45000);
       if(!response.ok)throw new Error('HTTP '+response.status);
       const data=await response.json();
-      const parsed=parseEPGJSON(data);
-      const ids=Object.keys(parsed).filter(key=>key.startsWith('id:'));
-      if(!ids.length)throw new Error('O índice não contém IDs de canais Xtream');
-      externalEPG=parsed;
-      externalEPGMap=new Map(Object.entries(parsed).filter(([key])=>!key.startsWith('id:')));
-      const generated=data.generated_at?new Date(data.generated_at):null;
-      const dateLabel=generated&&!Number.isNaN(generated.getTime())
-        ? ' · atualizado '+generated.toLocaleString('pt-BR') : '';
-      if(status)status.textContent='EPG KamuflaTV · '+ids.length+' canais'+dateLabel;
-      console.info('[EPG] Índice Xtream carregado:',ids.length,'canais; programas:',Object.values(data.channels||{}).reduce((n,p)=>n+(Array.isArray(p)?p.length:0),0));
-      return externalEPG;
+      mergeEPGMaps(parsed,parseEPGJSON(data));
+      reports.push(Object.keys(data.channels||{}).length+' IDs próprios');
     }catch(error){
-      console.error('[EPG] Falha ao carregar índice oficial:',error);
-      if(status)status.textContent='EPG indisponível · '+(error.message||'erro de conexão');
+      console.warn('[EPG] Índice próprio indisponível:',error);
+    }
+
+    // Fontes XMLTV públicas completam os canais externos, addons e aliases ausentes.
+    const sourceResults=await Promise.allSettled(EPG_IPTVORG_SOURCES.map(async source=>{
+      const xml=await fetchEPGXMLSource(source.url);
+      const map=parseXMLTV(xml);
+      const count=Object.keys(map).filter(k=>k.startsWith('id:')).length;
+      mergeEPGMaps(parsed,map);
+      return {name:source.name,count};
+    }));
+    sourceResults.forEach((result,index)=>{
+      if(result.status==='fulfilled')reports.push(result.value.name+' '+result.value.count);
+      else console.warn('[EPG] Fonte '+EPG_IPTVORG_SOURCES[index].name+' indisponível:',result.reason);
+    });
+
+    const ids=Object.keys(parsed).filter(key=>key.startsWith('id:'));
+    const named=Object.keys(parsed).filter(key=>!key.startsWith('id:'));
+    if(!ids.length&&!named.length){
+      if(status)status.textContent='EPG indisponível · nenhuma fonte respondeu';
+      externalEPG=null;
       return null;
     }
-  })().finally(()=>{externalEPGLoading=false;});
+    externalEPG=parsed;
+    externalEPGMap=new Map(Object.entries(parsed).filter(([key])=>!key.startsWith('id:')));
+    if(status)status.textContent='EPG carregado · '+ids.length+' IDs · '+named.length+' nomes · '+reports.join(' | ');
+    console.info('[EPG] Fontes combinadas:',reports.join(' | '),'IDs:',ids.length,'aliases:',named.length);
+    return externalEPG;
+  })().catch(error=>{
+    console.error('[EPG] Falha ao carregar fontes:',error);
+    const status=$('epgSourceStatus');
+    if(status)status.textContent='EPG indisponível · '+(error.message||'erro de conexão');
+    return null;
+  }).finally(()=>{externalEPGLoading=false;});
   return externalEPGPromise;
 }
-
 function resolveChannelEPG(channel){
   const chId = itemId(channel), chName = itemName(channel);
   const dbChannel = externalChannelDB.get(chId) || null;
