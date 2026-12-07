@@ -52,3 +52,25 @@
 .saimo-shell .eg-assistir:hover{
   filter:brightness(1.12);
 }
+
+
+/* Lista lateral de canais do player: sempre independente do carregamento do EPG. */
+.saimo-channel-panel{position:fixed;z-index:10015;left:0;top:0;bottom:0;width:min(390px,88vw);display:flex;flex-direction:column;padding:16px 12px;background:rgba(9,12,18,.97);border-right:1px solid rgba(255,255,255,.12);box-shadow:18px 0 50px rgba(0,0,0,.55);backdrop-filter:blur(20px);color:#f7f8fa}
+.saimo-channel-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 14px}
+.saimo-channel-panel-head>div{display:flex;flex-direction:column;gap:3px}
+.saimo-channel-panel-head strong{font-size:17px;font-weight:800}
+.saimo-channel-panel-head span{font-size:11px;color:#929baa}
+.saimo-channel-panel-head button{width:34px;height:34px;border:1px solid rgba(255,255,255,.14);border-radius:50%;background:#171c26;color:#fff;font-size:23px;cursor:pointer}
+.saimo-channel-search{width:100%;height:42px;flex:0 0 42px;margin-bottom:10px;padding:0 12px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:#141a24;color:#fff;font:inherit;font-size:13px}
+.saimo-channel-search:focus{outline:2px solid rgba(230,0,0,.55);border-color:#e60000}
+.saimo-channel-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px;overscroll-behavior:contain}
+.saimo-channel-item{display:flex;align-items:center;gap:9px;width:100%;min-height:54px;padding:7px 9px;border:1px solid transparent;border-radius:9px;background:rgba(255,255,255,.045);color:#f4f5f7;text-align:left;cursor:pointer}
+.saimo-channel-item:hover,.saimo-channel-item:focus-visible{background:rgba(230,0,0,.12);border-color:rgba(230,0,0,.5);outline:none}
+.saimo-channel-item.active{background:rgba(230,0,0,.16);border-color:rgba(230,0,0,.6)}
+.saimo-channel-number{width:23px;flex:0 0 23px;color:#8e98a8;font-size:11px;font-variant-numeric:tabular-nums}
+.saimo-channel-item img,.saimo-channel-placeholder{width:34px;height:34px;flex:0 0 34px;object-fit:contain;border-radius:6px;background:#080a0e}
+.saimo-channel-placeholder{display:grid;place-items:center;color:#aeb6c4;font-size:10px;font-weight:800}
+.saimo-channel-label{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650}
+.saimo-channel-live{padding:3px 5px;border-radius:4px;background:#e60000;color:#fff;font-size:9px;font-weight:900}
+.saimo-channel-empty{padding:18px 8px;color:#9aa3b2;text-align:center;font-size:13px}
+@media(max-width:600px){.saimo-channel-panel{width:min(340px,90vw);padding:12px 9px}.saimo-channel-item{min-height:50px}}
