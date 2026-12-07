@@ -71,6 +71,16 @@ function SaimoShell() {
   if (!isOpen || !channel) return null;
   return (
     <div className="saimo-shell" role="dialog" aria-label="Player ao vivo KamuflaTV">
+      <div className="saimo-player-launcher" role="toolbar" aria-label="Abrir grades do player">
+        <button type="button" onClick={() => { setGuideOpen(false); setChannelsPanelOpen(value => !value); }} aria-expanded={channelsPanelOpen} aria-label="Abrir grade de canais">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 9h4M14 13h4M14 17h2"/></svg>
+          <span>Canais</span>
+        </button>
+        <button type="button" onClick={() => { setChannelsPanelOpen(false); setGuideOpen(true); }} aria-expanded={guideOpen} aria-label="Abrir grade de programação">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17h7"/></svg>
+          <span>Programação</span>
+        </button>
+      </div>
       <VideoPlayer
         channel={channel}
         channelNumber={Math.max(0, currentIndex) + 1}
