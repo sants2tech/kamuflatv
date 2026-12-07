@@ -3302,6 +3302,8 @@ function play(url, title, isLive, item, view, resumeFromSaved){
         try{ hlsPlayer.recoverMediaError(); }catch(error){ console.warn('[HLS] Falha ao recuperar mídia:', error); }
       } else if(!tryNextPlayerSource(data.details)) {
         console.error('[HLS] Não foi possível recuperar o fluxo. Verifique a origem do canal.', data);
+        const note=$('playerCapabilityNote');
+        if(note)note.textContent='Falha ao carregar o canal: '+String(data.details||data.type||'erro HLS')+(data.response&&data.response.code?' · HTTP '+data.response.code:'')+'. Pode ser CORS, bloqueio do servidor, URL indisponível ou formato incompatível. Abra Fontes e tente outra opção.';
       }
     });
     hlsPlayer.attachMedia(video);
@@ -4070,7 +4072,7 @@ function ktvChannelsToData(channels){
   return {categories:cats,items};
 }
 async function ktvLoadChannels(){
-  const key='ktv-saimo-live-cache-v2';
+  const key='ktv-saimo-live-cache-v3';
   try{const old=JSON.parse(ktvRead(key,'null'));if(old&&old.base===ktvChannelBase&&Date.now()-old.at<6*60*60*1000)return old.data;}catch(_){}
   const catalog=await ktvText(ktvChannelBase+'catalogo.txt');
   const channels=ktvParseChannels(catalog);
@@ -4461,7 +4463,7 @@ renderSettingsModal=function(){
     ktvUseFrost=$('ktvUseFrost').checked;
     ktvWrite(KTV_SOURCE_KEYS.channels,ktvChannelBase);ktvWrite(KTV_SOURCE_KEYS.vod,ktvVodBase);
     ktvWrite(KTV_SOURCE_KEYS.modes,JSON.stringify(ktvModes));ktvWrite(KTV_SOURCE_KEYS.frost,String(ktvUseFrost));
-    ['ktv-saimo-live-cache-v2','ktv-saimo-vod-index-v2','ktv-catalog-v3-canais','ktv-catalog-v3-filmes','ktv-catalog-v3-series'].forEach(k=>{try{localStorage.removeItem(k);}catch(_){}});
+    ['ktv-saimo-live-cache-v2','ktv-saimo-live-cache-v3','ktv-saimo-vod-index-v2','ktv-catalog-v3-canais','ktv-catalog-v3-filmes','ktv-catalog-v3-series'].forEach(k=>{try{localStorage.removeItem(k);}catch(_){}});
     ['canais','filmes','series'].forEach(v=>{cache[v]={categories:[],items:[],loaded:false,loading:false,error:null};});
     $('ktvListStatus').textContent='Fontes salvas. Atualizando catálogos…';
     await Promise.all(['canais','filmes','series'].map(async v=>{cache[v].loading=true;try{await loadSectionData(v);}finally{cache[v].loading=false;}}));
