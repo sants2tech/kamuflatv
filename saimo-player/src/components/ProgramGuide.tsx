@@ -381,11 +381,25 @@ function GuiaAberto({ channels, currentChannel, onSelectChannel, onClose }: Prog
 
   // O guia chega por partes: cada lote redesenha só o que está na tela.
   useEffect(() => {
-    void fetchRealEPG();
-    return onEPGUpdate(() => {
+    let ativo = true;
+    const atualizar = () => {
+      if (!ativo) return;
       setVersao((v) => v + 1);
       setPronto(isEPGReady());
+    };
+    // Inscreve primeiro para não perder a atualização caso o EPG termine
+    // entre a abertura do modal e a montagem do efeito.
+    const cancelar = onEPGUpdate(atualizar);
+    void fetchRealEPG().then(() => {
+      if (ativo) atualizar();
+    }).catch((error) => {
+      console.warn('[Guia] Não foi possível carregar a programação:', error);
+      if (ativo) setPronto(true);
     });
+    return () => {
+      ativo = false;
+      cancelar();
+    };
   }, []);
 
   // A linha do "agora" e o programa no ar andam sozinhos.
