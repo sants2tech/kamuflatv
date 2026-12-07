@@ -2556,13 +2556,40 @@ function refreshEPGClock(){
 setInterval(refreshEPGClock,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshEPGClock();});
 
+function ktvReleaseDate(item){
+  const raw=String(item&&(item.released||item.releaseDate||item.releasedate||item.year)||'').trim();
+  const match=raw.match(/(19|20)\d{2}/);
+  if(!match)return 0;
+  const year=Number(match[0]),full=raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  return full?new Date(Number(full[1]),Number(full[2])-1,Number(full[3])).getTime():new Date(year,6,1).getTime();
+}
+function ktvIsRelease(item){
+  const date=ktvReleaseDate(item);if(!date)return false;
+  const age=Date.now()-date;return age>=-86400000&&age<=730*86400000;
+}
+function ktvFeaturedItems(items){
+  const scored=(items||[]).map((item,index)=>{
+    const rating=Number(item.rating||item.imdbRating||item.vote_average||0);
+    const votes=Number(item.votes||item.imdbVotes||item.popularity||0);
+    const explicit=!!(item.featured||item._featured||item.popular||item._catalogGenre==='populares');
+    return {item,index,score:(explicit?100:0)+(rating>0?rating*10:0)+(votes>0?Math.min(20,Math.log10(votes+1)*3):0)};
+  });
+  const ranked=scored.filter(x=>x.score>0).sort((a,b)=>b.score-a.score||ktvReleaseDate(b.item)-ktvReleaseDate(a.item));
+  const chosen=ranked.length?ranked.slice(0,Math.max(12,Math.ceil(items.length*.2))):scored.sort((a,b)=>ktvReleaseDate(b.item)-ktvReleaseDate(a.item)).slice(0,Math.min(24,items.length));
+  return new Set(chosen.map(x=>itemId(x.item)));
+}
 function renderCategories(){
   const allCats=state.categories[state.view]||[];
   const cats=allCats.filter(category=>{
     if(state.view==='kids') return !isCategoryBlocked(category._sourceView,{...category,category_id:category._sourceCategoryId});
     return !isCategoryBlocked(state.view,category);
   });
-  $('categoryBar').innerHTML=['<button class="cat-btn active" type="button" data-cat="">Todos</button>',
+  const vod=['filmes','series'].includes(state.view);
+  const special=vod?[
+    '<button class="cat-btn" type="button" data-cat="__ktv_releases">Lançamentos</button>',
+    '<button class="cat-btn" type="button" data-cat="__ktv_featured">Destaques</button>'
+  ]:[];
+  $('categoryBar').innerHTML=['<button class="cat-btn active" type="button" data-cat="">Todos</button>',...special,
     ...cats.map(category=>`<button class="cat-btn" type="button" data-cat="${esc(category.category_id)}">${esc(category.category_name)}</button>`)
   ].join('');
   $('categoryBar').querySelectorAll('button').forEach(btn=>{
@@ -2571,9 +2598,11 @@ function renderCategories(){
     btn.onclick=()=>{
       $('categoryBar').querySelectorAll('button').forEach(button=>button.classList.remove('active'));
       btn.classList.add('active');
-      state.categoryId=btn.dataset.cat||null;
+      const selected=btn.dataset.cat||'';state.categoryId=selected||null;
       const all=cache[state.view].items||[];
-      state.items=state.categoryId?all.filter(item=>String(state.view==='kids'?item._kidsCategoryId:item.category_id)===state.categoryId):all.slice();
+      if(selected==='__ktv_releases')state.items=all.filter(ktvIsRelease);
+      else if(selected==='__ktv_featured'){const ids=ktvFeaturedItems(all);state.items=all.filter(item=>ids.has(itemId(item)));}
+      else state.items=selected?all.filter(item=>String(state.view==='kids'?item._kidsCategoryId:item.category_id)===selected):all.slice();
       if(state.view==='canais')loadEPGGrid();
       render();
     };
@@ -3948,7 +3977,7 @@ const ktvWrite=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
 const ktvBase=v=>String(v||'').trim().replace(/\/+$/,'')+'/';
 let ktvChannelBase=ktvBase(ktvRead(KTV_SOURCE_KEYS.channels,KTV_DEFAULT_CHANNELS));
 let ktvVodBase=ktvBase(ktvRead(KTV_SOURCE_KEYS.vod,KTV_DEFAULT_VOD));
-let ktvModes={canais:'saimo',filmes:'saimo',series:'saimo'};
+let ktvModes={canais:'all',filmes:'all',series:'all'};
 try{ktvModes={...ktvModes,...JSON.parse(ktvRead(KTV_SOURCE_KEYS.modes,'{}'))};}catch(_){}
 let ktvAddons=[];
 try{ktvAddons=JSON.parse(ktvRead(KTV_SOURCE_KEYS.addons,'[]'))||[];}catch(_){ktvAddons=[];}
@@ -4187,7 +4216,7 @@ function ktvApplyCinemetaGenres(view,items,metas,categories){
     if(!m||!m.name||!Array.isArray(m.genres)||!m.genres.length)continue;
     const key=ktvNorm(m.name);if(!key)continue;
     const year=String(m.year||m.releaseInfo||'').slice(0,4);
-    const old=byTitle.get(key)||[];old.push({genres:m.genres,year});byTitle.set(key,old);
+    const old=byTitle.get(key)||[];old.push({genres:m.genres,year,rating:m.imdbRating||m.rating||''});byTitle.set(key,old);
   }
   categories.length=0;
   const cats=new Map();
@@ -4195,7 +4224,7 @@ function ktvApplyCinemetaGenres(view,items,metas,categories){
     const key=ktvNorm(item.name||item.title),year=String(item.year||item.releaseDate||'').slice(0,4);
     const matches=byTitle.get(key)||[];
     const match=matches.find(x=>year&&x.year===year)||matches[0];
-    if(match&&(!String(item.genre||'').trim()))item.genre=match.genres.join(', ');
+    if(match){if(!String(item.genre||'').trim())item.genre=match.genres.join(', ');if(!item.rating&&match.rating)item.rating=match.rating;}
     const first=(String(item.genre||'').split(/[,|;]/)[0]||'').trim();
     const label=first?(STREMIO_GENRES_PT[first]||first):'Outros';
     if(!cats.has(label)){const id=String(cats.size+1);cats.set(label,id);categories.push({category_id:id,category_name:label,parent_id:0});}
@@ -4224,8 +4253,24 @@ async function ktvLoadSection(view){
   }else if(wantAddons){
     try{ktvAddonItems(view,await ktvAddonCatalogs(view),categories,items);}catch(e){errors.push('Stremio: '+(e.message||e));}
   }
-  const seen=new Set(),unique=[];
-  for(const item of items){const id=itemId(item),key=item._addonBase?id+'|'+item._addonBase:id;if(!id||seen.has(key))continue;seen.add(key);unique.push(item);}
+  const byContent=new Map(),unique=[];
+  for(const item of items){
+    const id=itemId(item);if(!id)continue;
+    const year=String(item.year||item.releaseDate||'').slice(0,4);
+    const key=view==='canais'?ktvNorm(itemName(item)):ktvNorm(itemName(item))+'|'+year;
+    if(!key)continue;
+    const ref=item._addonBase?{base:ktvBase(item._addonBase),name:item._addonName||'Addon',id}:null;
+    const existing=byContent.get(key);
+    if(existing){
+      if(ref){existing._ktvAddonRefs=existing._ktvAddonRefs||[];if(!existing._ktvAddonRefs.some(x=>x.base===ref.base&&x.id===ref.id))existing._ktvAddonRefs.push(ref);}
+      if(!existing.stream_icon&&item.stream_icon)existing.stream_icon=item.stream_icon;
+      if(!existing.cover&&item.cover)existing.cover=item.cover;
+      if(!existing.genre&&item.genre)existing.genre=item.genre;
+      continue;
+    }
+    if(ref)item._ktvAddonRefs=[ref];
+    byContent.set(key,item);unique.push(item);
+  }
   cache[view]={categories,items:unique,loaded:true,loading:false,error:unique.length?null:(errors.join(' | ')||'Nenhum conteúdo encontrado para esta fonte.')};
   state.categories[view]=categories;
   try{localStorage.setItem('ktv-catalog-v3-'+view,JSON.stringify({time:Date.now(),data:{categories,items:unique}}));}catch(_){}
@@ -4253,13 +4298,20 @@ stremioInfo=async function(kind,item){
 const ktvOriginalPlayStremio=playStremio;
 async function ktvResolvePlayableStreams(type,id,item){
   const candidates=[];
-  const add=(url,name)=>{url=ktvBase(url);if(!url||/cinemeta/i.test(url))return;if(!candidates.some(x=>x.url===url))candidates.push({url,name:name||'Addon'});};
-  if(item&&item._addonBase)add(item._addonBase,item._addonName);
-  ktvActiveAddons().forEach(a=>add(a.url,a.name));
-  if(!candidates.length)add(STREMIO_ADDON,'FrostStream');
+  const add=(url,name,contentId)=>{
+    url=ktvBase(url);const streamId=String(contentId||id||'');
+    if(!url||/cinemeta/i.test(url)||!streamId)return;
+    if(!candidates.some(x=>x.url===url&&x.id===streamId))candidates.push({url,name:name||'Addon',id:streamId});
+  };
+  if(item&&Array.isArray(item._ktvAddonRefs)&&item._ktvAddonRefs.length)item._ktvAddonRefs.forEach(ref=>add(ref.base,ref.name,ref.id));
+  else{
+    if(item&&item._addonBase)add(item._addonBase,item._addonName,id);
+    ktvActiveAddons().forEach(a=>add(a.url,a.name,id));
+  }
+  if(!candidates.length&&!(item&&item._saimo))add(STREMIO_ADDON,'FrostStream',id);
   const results=await Promise.all(candidates.map(async a=>{
     try{
-      const d=await stremioGet(a.url,'/stream/'+type+'/'+encodeURIComponent(id)+'.json');
+      const d=await stremioGet(a.url,'/stream/'+type+'/'+encodeURIComponent(a.id)+'.json');
       return ((d&&d.streams)||[]).filter(x=>x&&typeof x.url==='string'&&/^https?:\/\//i.test(x.url)).map(x=>({...x,_provider:a.name}));
     }catch(_){return [];}
   }));
@@ -4283,6 +4335,9 @@ playStremio=async function(type,id,title,item,view){
       else if(item._saimoEpisodeSources&&item._saimoEpisodeSources[id])sources=item._saimoEpisodeSources[id].map((source,i)=>typeof source==='string'?{url:source,label:'Saimo · Fonte '+(i+1)}:{url:source&&source.url,label:source&&source.label||'Saimo · Fonte '+(i+1)}).filter(source=>typeof source.url==='string'&&/^https?:\/\//i.test(source.url));
       else if(view==='series'&&/^https?:\/\//i.test(String(id)))sources=[{url:String(id),label:'Episódio'}];
       else if(view==='filmes')sources=await ktvMovieSources(ktvGetVodMeta(item));
+      const addonStreams=await ktvResolvePlayableStreams(type,id,item);
+      addonStreams.forEach((stream,i)=>sources.push({url:stream.url,label:stremioSourceLabel(stream,i)+(stream._provider?' · '+stream._provider:'')}));
+      const sourceSeen=new Set();sources=sources.filter(source=>source&&/^https?:\/\//i.test(String(source.url||''))&&!sourceSeen.has(source.url)&&(sourceSeen.add(source.url),true));
       if(!sources.length)throw new Error('Nenhuma fonte disponível para este conteúdo.');
       pendingPlaySources={list:sources,index:0,ref:null};
       play(sources[0].url,title,type==='tv',item,view);return;
