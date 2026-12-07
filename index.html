@@ -1702,6 +1702,12 @@ const XTREAM = {
 };
 const EPG_XML_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/epg.xml';
 const EPG_JSON_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/epg-stremio.json';
+// Fontes XMLTV adicionais documentadas pelo Saimo-Site / iptv-org.
+const EPG_IPTVORG_SOURCES = [
+  {name:'MeuGuia',url:'https://iptv-org.github.io/epg/guides/pt/meuguia.tv.epg.xml.gz'},
+  {name:'Claro',url:'https://iptv-org.github.io/epg/guides/pt/claro.com.br.epg.xml.gz'},
+  {name:'mi.tv',url:'https://iptv-org.github.io/epg/guides/pt/mi.tv.epg.xml.gz'}
+];
 const CHANNEL_DB_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/biblioteca_canais.json';
 function getXtreamAccount(account){
   return account === 'vod' ? XTREAM.vod : XTREAM.live;
@@ -2500,55 +2506,93 @@ function parseEPGJSON(data){
   return epg;
 }
 
+async function fetchEPGXMLSource(url){
+  const response=await fetchWithTimeout(url,45000);
+  if(!response.ok) throw new Error('HTTP '+response.status);
+  const buffer=await response.arrayBuffer();
+  const bytes=new Uint8Array(buffer);
+  // Alguns hosts entregam o .gz como arquivo e outros já descompactam via HTTP.
+  if(bytes.length>2 && bytes[0]===0x1f && bytes[1]===0x8b){
+    if(typeof DecompressionStream!=='function') throw new Error('Este navegador não suporta descompactação gzip');
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(stream).text();
+  }
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+function mergeEPGMaps(target,source){
+  Object.entries(source||{}).forEach(([key,programs])=>{
+    if(!Array.isArray(programs)||!programs.length)return;
+    if(!target[key]){target[key]=programs.slice();return;}
+    const seen=new Set(target[key].map(p=>String(p.start)+'|'+String(p.stop)+'|'+String(p.title)));
+    programs.forEach(p=>{
+      const signature=String(p.start)+'|'+String(p.stop)+'|'+String(p.title);
+      if(!seen.has(signature)){seen.add(signature);target[key].push(p);}
+    });
+    target[key].sort((a,b)=>(parseEPGDate(a.start)??0)-(parseEPGDate(b.start)??0));
+  });
+}
+
 function loadExternalEPG(){
   if(externalEPG) return Promise.resolve(externalEPG);
   if(externalEPGPromise) return externalEPGPromise;
   externalEPGLoading = true;
   externalEPGPromise=(async()=>{
-    const dbPromise = fetchWithTimeout(CHANNEL_DB_URL + '?v=' + Date.now(), 20000)
-      .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(db => {
-        const rows = Array.isArray(db && db.channels) ? db.channels : [];
-        externalChannelDB = new Map(rows.map(ch => [String(ch.id || ''), ch]).filter(([id]) => id));
-        channelRegistry = window.KTVChannelRegistry ? window.KTVChannelRegistry.build(rows) : null;
-        console.info('[EPG] Banco próprio carregado:', rows.length, 'canais;', db.channels_with_epg || 0, 'com EPG');
+    const dbPromise = fetchWithTimeout(CHANNEL_DB_URL + '?v=' + Date.now(),20000)
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+      .then(db=>{
+        const rows=Array.isArray(db&&db.channels)?db.channels:[];
+        externalChannelDB=new Map(rows.map(ch=>[String(ch.id||''),ch]).filter(([id])=>id));
+        channelRegistry=window.KTVChannelRegistry?window.KTVChannelRegistry.build(rows):null;
+        console.info('[EPG] Banco próprio carregado:',rows.length,'canais;',db.channels_with_epg||0,'com EPG');
         return db;
-      }).catch(e => { console.warn('[EPG] Banco próprio indisponível:', e); return null; });
-    const sources = [
-      {url: EPG_JSON_URL + '?v=' + Date.now(), type: 'json'},
-      {url: 'https://cdn.jsdelivr.net/gh/sants2tech/epg-xtream-personalizado@main/public/epg-stremio.json', type: 'json'}
+      }).catch(e=>{console.warn('[EPG] Banco próprio indisponível:',e);return null;});
+
+    const sources=[
+      {name:'EPG próprio KamuflaTV',url:EPG_JSON_URL+'?v='+Date.now(),type:'json'},
+      ...EPG_IPTVORG_SOURCES.map(source=>({...source,type:'xml.gz'}))
     ];
+    const merged={};
+    const loaded=[];
     for(const source of sources){
       try{
-        const res = await fetchWithTimeout(source.url, 30000);
-        if(!res.ok) throw new Error('HTTP ' + res.status);
-        const payload = source.type === 'json' ? await res.json() : await res.text();
-        const parsed = source.type === 'json' ? parseEPGJSON(payload) : parseXMLTV(payload);
-        if(Object.keys(parsed).length > 0){
-          externalEPG = parsed;
-          externalEPGMap = new Map(Object.entries(parsed).filter(([key]) => !key.startsWith('id:')));
-          await dbPromise;
-          const idsWithGuide = Object.keys(parsed).filter(key => key.startsWith('id:')).length;
-          const totalInDB = externalChannelDB.size;
-          const status = $('epgSourceStatus');
-          if(status) status.textContent = 'Banco: ' + totalInDB + ' canais · EPG disponível: ' + idsWithGuide;
-          console.info('[EPG] Guia carregado:', idsWithGuide, 'canais com programação', 'fonte:', source.type, source.url);
-          return externalEPG;
+        const res=source.type==='xml.gz'
+          ? null
+          : await fetchWithTimeout(source.url,30000);
+        let parsed;
+        if(source.type==='xml.gz'){
+          const xml=await fetchEPGXMLSource(source.url);
+          parsed=parseXMLTV(xml);
+        }else{
+          if(!res.ok)throw new Error('HTTP '+res.status);
+          parsed=parseEPGJSON(await res.json());
         }
-      }catch(e){ console.warn('[EPG] Falha ao carregar EPG:', source.url, e); }
+        const count=Object.keys(parsed).length;
+        if(count){mergeEPGMaps(merged,parsed);loaded.push(source.name);}
+        console.info('[EPG] Fonte processada:',source.name,count,'índices');
+      }catch(e){console.warn('[EPG] Fonte indisponível:',source.name,e);}
     }
+    if(Object.keys(merged).length){
+      externalEPG=merged;
+      externalEPGMap=new Map(Object.entries(merged).filter(([key])=>!key.startsWith('id:')));
+      await dbPromise;
+      const idsWithGuide=Object.keys(merged).filter(key=>key.startsWith('id:')).length;
+      const status=$('epgSourceStatus');
+      if(status)status.textContent='Fontes: '+loaded.join(' + ')+' · '+idsWithGuide+' IDs XMLTV';
+      console.info('[EPG] Guia combinado carregado:',idsWithGuide,'IDs XMLTV; fontes:',loaded.join(', '));
+      return externalEPG;
+    }
+    await dbPromise;
     return null;
   })().finally(()=>{
-    externalEPGLoading = false;
+    externalEPGLoading=false;
     if(!externalEPG){
-      const status = $('epgSourceStatus');
-      if(status) status.textContent = 'Não foi possível carregar a grade Stremio · tentando novamente';
+      const status=$('epgSourceStatus');
+      if(status)status.textContent='EPG indisponível · tentando novamente';
       setTimeout(()=>{
         externalEPGPromise=null;
-        if(state.view==='canais' && !externalEPG){
-          loadExternalEPG().then(()=>{
-            if(state.view==='canais' && externalEPG) loadEPGGrid();
-          });
+        if(state.view==='canais'&&!externalEPG){
+          loadExternalEPG().then(()=>{if(state.view==='canais'&&externalEPG)loadEPGGrid();});
         }
       },60000);
     }
