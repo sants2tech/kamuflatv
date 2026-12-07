@@ -74,3 +74,14 @@
 .saimo-channel-live{padding:3px 5px;border-radius:4px;background:#e60000;color:#fff;font-size:9px;font-weight:900}
 .saimo-channel-empty{padding:18px 8px;color:#9aa3b2;text-align:center;font-size:13px}
 @media(max-width:600px){.saimo-channel-panel{width:min(340px,90vw);padding:12px 9px}.saimo-channel-item{min-height:50px}}
+
+
+/* Atalhos fixos das grades: independentes da barra de controles do vídeo. */
+.saimo-player-launcher{position:fixed;z-index:10040;left:18px;top:16px;display:flex;gap:8px;align-items:center;pointer-events:auto}
+.saimo-player-launcher button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(12,16,24,.9);color:#fff;font:600 13px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 22px rgba(0,0,0,.35);backdrop-filter:blur(14px);pointer-events:auto;touch-action:manipulation}
+.saimo-player-launcher button:hover,.saimo-player-launcher button:focus-visible,.saimo-player-launcher button[aria-expanded=true]{background:#b51220;border-color:#ef4444;outline:2px solid rgba(239,68,68,.25)}
+.saimo-player-launcher svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.saimo-shell .saimo-channel-panel{z-index:10050}
+.saimo-shell .eg-overlay{z-index:10060;pointer-events:auto}
+.saimo-shell .eg{pointer-events:auto}
+@media(max-width:600px){.saimo-player-launcher{left:10px;top:10px;gap:6px}.saimo-player-launcher button{min-height:38px;padding:0 10px;font-size:12px}.saimo-player-launcher svg{width:16px;height:16px}}
