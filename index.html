@@ -4147,6 +4147,7 @@ function ktvApplyCinemetaGenres(view,items,metas,categories){
     const old=byTitle.get(key)||[];
     old.push({genres:m.genres,year});byTitle.set(key,old);
   }
+  categories.length=0;
   const cats=new Map();
   for(const item of items){
     const key=ktvNorm(item.name||item.title),year=String(item.year||item.releaseDate||'').slice(0,4);
