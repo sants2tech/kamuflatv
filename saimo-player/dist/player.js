@@ -8690,7 +8690,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		if (!(n != null && typeof n != "boolean" && (r = n.signal || null, r !== null && r.aborted))) {
 			this._eventListeners === null && (this._eventListeners = []);
 			var a = this._eventListeners;
-			if (X(a, e, t, n) === -1) {
+			if (Wp(a, e, t, n) === -1) {
 				var o = this, s = t;
 				n != null && typeof n != "boolean" && !0 === n.once && (s = function(r) {
 					o.removeEventListener(e, t, n), typeof t == "function" ? t.call(this, r) : t.handleEvent(r);
@@ -8710,7 +8710,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	}
 	zp.prototype.removeEventListener = function(e, t, n) {
 		var r = this._eventListeners;
-		if (r !== null && (t = X(r, e, t, n), t !== -1)) {
+		if (r !== null && (t = Wp(r, e, t, n), t !== -1)) {
 			var i = r[t];
 			n = i.attachedListener;
 			var a = i.cleanup;
@@ -8729,7 +8729,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	function Up(e) {
 		return e == null ? "c=0" : typeof e == "boolean" ? "c=" + (e ? "1" : "0") : "c=" + (e.capture ? "1" : "0");
 	}
-	function X(e, t, n, r) {
+	function Wp(e, t, n, r) {
 		if (e.length === 0) return -1;
 		r = Up(r);
 		for (var i = 0; i < e.length; i++) {
@@ -8754,36 +8754,36 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 		return t.dispatchEvent(e);
 	}, zp.prototype.focus = function(e) {
-		p(this._fragmentFiber.child, !0, Wp, e, void 0, void 0);
+		p(this._fragmentFiber.child, !0, Gp, e, void 0, void 0);
 	};
-	function Wp(e, t) {
+	function Gp(e, t) {
 		return e.tag !== 6 && (e = b(e), gm(e, t));
 	}
 	zp.prototype.focusLast = function(e) {
 		var t = [];
-		p(this._fragmentFiber.child, !0, Gp, t, void 0, void 0);
-		for (var n = t.length - 1; 0 <= n && !Wp(t[n], e); n--);
+		p(this._fragmentFiber.child, !0, Kp, t, void 0, void 0);
+		for (var n = t.length - 1; 0 <= n && !Gp(t[n], e); n--);
 	};
-	function Gp(e, t) {
+	function Kp(e, t) {
 		return t.push(e), !1;
 	}
 	zp.prototype.blur = function() {
 		var e = h(this._fragmentFiber);
-		e !== null && (e = b(e), e = pp(e).activeElement, e !== null && p(this._fragmentFiber.child, !1, Kp, e, void 0, void 0));
+		e !== null && (e = b(e), e = pp(e).activeElement, e !== null && p(this._fragmentFiber.child, !1, qp, e, void 0, void 0));
 	};
-	function Kp(e, t) {
+	function qp(e, t) {
 		return e.tag !== 6 && (e = b(e), e === t || e.contains(t) ? (t.blur(), !0) : !1);
 	}
 	zp.prototype.observeUsing = function(e) {
-		this._observers === null && (this._observers = /* @__PURE__ */ new Set()), this._observers.add(e), p(this._fragmentFiber.child, !1, qp, e, void 0, void 0);
+		this._observers === null && (this._observers = /* @__PURE__ */ new Set()), this._observers.add(e), p(this._fragmentFiber.child, !1, Jp, e, void 0, void 0);
 	};
-	function qp(e, t) {
+	function Jp(e, t) {
 		return e.tag === 6 || (e = b(e), t.observe(e)), !1;
 	}
 	zp.prototype.unobserveUsing = function(e) {
 		var t = this._observers;
 		if (t !== null && t.has(e)) {
-			t.delete(e), p(this._fragmentFiber.child, !1, Jp, e, void 0, void 0);
+			t.delete(e), p(this._fragmentFiber.child, !1, X, e, void 0, void 0);
 			for (var n = t = 0; n < Yp.length; n++) {
 				var r = Yp[n];
 				r.fragmentInstance === this && r.observer === e ? e.unobserve(r.instance) : Yp[t++] = r;
@@ -8791,7 +8791,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			Yp.length = t;
 		}
 	};
-	function Jp(e, t) {
+	function X(e, t) {
 		return e.tag === 6 || (e = b(e), t.unobserve(e)), !1;
 	}
 	var Yp = [], Xp = !1;
@@ -8829,7 +8829,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		var t = h(this._fragmentFiber);
 		if (t === null) return Node.DOCUMENT_POSITION_DISCONNECTED;
 		var n = [];
-		p(this._fragmentFiber.child, !1, Gp, n, void 0, void 0);
+		p(this._fragmentFiber.child, !1, Kp, n, void 0, void 0);
 		var r = b(t);
 		if (n.length === 0) {
 			if (n = r, g(this._fragmentFiber)) {
@@ -8895,7 +8895,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	zp.prototype.scrollIntoView = function(e) {
 		if (typeof e == "object") throw Error(i(566));
 		var t = [];
-		p(this._fragmentFiber.child, !1, Gp, t, void 0, void 0);
+		p(this._fragmentFiber.child, !1, Kp, t, void 0, void 0);
 		var n = !1 !== e;
 		if (t.length === 0) {
 			var r = v(this._fragmentFiber);
@@ -10809,7 +10809,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}
 		function Ue() {
 			var e = Im.p;
-			return e === 0 ? (e = window.event, e === void 0 ? jh : Jp(e.type)) : e;
+			return e === 0 ? (e = window.event, e === void 0 ? jh : X(e.type)) : e;
 		}
 		function We(e, t) {
 			var n = Im.p;
@@ -17435,14 +17435,14 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			}
 		}
 		function id(e, t, n, r) {
-			switch (Jp(t)) {
+			switch (X(t)) {
 				case kh:
-					var i = X;
+					var i = Wp;
 					break;
 				case Ah:
-					i = Wp;
+					i = Gp;
 					break;
-				default: i = Gp;
+				default: i = Kp;
 			}
 			n = i.bind(null, t, n, e), i = void 0, !Gg || t !== "touchstart" && t !== "touchmove" && t !== "wheel" || (i = !0), r ? i === void 0 ? e.addEventListener(t, n, !0) : e.addEventListener(t, n, {
 				capture: !0,
@@ -19567,29 +19567,29 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		function Up() {
 			return rh;
 		}
-		function X(e, t, n, r) {
-			var i = Z.T;
-			Z.T = null;
-			var a = Im.p;
-			try {
-				Im.p = kh, Gp(e, t, n, r);
-			} finally {
-				Im.p = a, Z.T = i;
-			}
-		}
 		function Wp(e, t, n, r) {
 			var i = Z.T;
 			Z.T = null;
 			var a = Im.p;
 			try {
-				Im.p = Ah, Gp(e, t, n, r);
+				Im.p = kh, Kp(e, t, n, r);
 			} finally {
 				Im.p = a, Z.T = i;
 			}
 		}
 		function Gp(e, t, n, r) {
+			var i = Z.T;
+			Z.T = null;
+			var a = Im.p;
+			try {
+				Im.p = Ah, Kp(e, t, n, r);
+			} finally {
+				Im.p = a, Z.T = i;
+			}
+		}
+		function Kp(e, t, n, r) {
 			if (gb) {
-				var i = Kp(r);
+				var i = qp(r);
 				if (i === null) ad(e, t, r, _b, n), Yp(e, r);
 				else if (Zp(i, e, t, n, r)) r.stopPropagation();
 				else if (Yp(e, r), t & 4 && -1 < Tb.indexOf(e)) {
@@ -19612,17 +19612,17 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 							case 31:
 							case 13: s = hr(a, 2), s !== null && Ul(s, a, 2), Jl(), Bp(a, 2);
 						}
-						if (a = Kp(r), a === null && ad(e, t, r, _b, n), a === i) break;
+						if (a = qp(r), a === null && ad(e, t, r, _b, n), a === i) break;
 						i = a;
 					}
 					i !== null && r.stopPropagation();
 				} else ad(e, t, r, null, n);
 			}
 		}
-		function Kp(e) {
-			return e = on(e), qp(e);
-		}
 		function qp(e) {
+			return e = on(e), Jp(e);
+		}
+		function Jp(e) {
 			if (_b = null, e = Ke(e), e !== null) {
 				var t = x(e);
 				if (t === null) e = null;
@@ -19642,7 +19642,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			}
 			return _b = e, null;
 		}
-		function Jp(e) {
+		function X(e) {
 			switch (e) {
 				case "beforetoggle":
 				case "cancel":
@@ -19800,7 +19800,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		function $p(e) {
 			if (e.blockedOn !== null) return !1;
 			for (var t = e.targetContainers; 0 < t.length;) {
-				var n = Kp(e.nativeEvent);
+				var n = qp(e.nativeEvent);
 				if (n === null) {
 					n = e.nativeEvent;
 					var r = new n.constructor(n.type, n), i = r;
@@ -19825,7 +19825,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				for (var t = 0; t < e.length; t += 3) {
 					var n = e[t], r = e[t + 1], i = e[t + 2];
 					if (typeof r != "function") {
-						if (qp(r || n) === null) continue;
+						if (Jp(r || n) === null) continue;
 						break;
 					}
 					var a = qe(n);
@@ -19855,7 +19855,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					var s = null;
 					if (a && a.hasAttribute("formAction")) {
 						if (i = a, o = a[Fh] || null) s = o.formAction;
-						else if (qp(i) !== null) continue;
+						else if (Jp(i) !== null) continue;
 					} else s = o.action;
 					typeof s == "function" ? n[r + 1] = s : (n.splice(r, 3), r -= 3), rm(n);
 				}
@@ -51317,11 +51317,62 @@ function wp(e) {
 	return t.join(" ");
 }
 // saimo-player/src/services/epgService.ts
-var Tp = /* @__PURE__ */ new Map(), Ep = /* @__PURE__ */ new Set(), Dp = [], Op = !1, kp = null;
-function Ap(e) {
+var Tp = /* @__PURE__ */ new Map(), Ep = /* @__PURE__ */ new Set(), Dp = "https://canais-saimo.pages.dev/", Op = null;
+async function kp() {
+	return Op || (Op = (async () => {
+		try {
+			let [e, t] = await Promise.all([fetch(Dp + "epg.json", { cache: "no-cache" }), fetch(Dp + "guia.txt", { cache: "no-cache" })]);
+			if (!e.ok) throw Error("EPG central Saimo indisponível: " + e.status);
+			let n = await e.json();
+			if (!n || typeof n != "object") throw Error("Formato do EPG Saimo inválido");
+			let r = {
+				meuguia: {},
+				guiadetv: {}
+			};
+			if (t.ok) {
+				let e = await t.text();
+				for (let t of e.split(/\r?\n/)) {
+					if (!t.trim() || t.trimStart().startsWith("#")) continue;
+					let [e, n = "", i = ""] = t.split("	").map((e) => e.trim());
+					if (n && i && (e === "meuguia" && (r.meuguia[wp(n)] = i), e === "guiadetv")) {
+						let e = i.match(/(?:guiadetv\.com\/canal\/)?([^/?#]+)\/?$/i)?.[1] || i;
+						r.guiadetv[wp(n)] = e;
+					}
+				}
+			}
+			return {
+				central: n,
+				tables: r
+			};
+		} catch (e) {
+			return console.warn("[EPG Saimo] Não foi possível carregar o guia publicado:", e), Op = null, null;
+		}
+	})(), Op);
+}
+function Ap(e, t, n) {
+	return Array.isArray(e) ? e.map(([e, r, i, a], o) => {
+		let s = /* @__PURE__ */ new Date(Number(e) * 1e3), c = /* @__PURE__ */ new Date(Number(r) * 1e3);
+		return !Number.isFinite(s.getTime()) || !Number.isFinite(c.getTime()) || c <= s || !i ? null : {
+			id: t + "-saimo-" + e + "-" + o,
+			title: String(i),
+			description: n ? String(a || "") : "",
+			startTime: s,
+			endTime: c,
+			category: n ? void 0 : String(a || "") || void 0
+		};
+	}).filter((e) => !!e) : [];
+}
+async function jp(e) {
+	let t = await kp();
+	if (!t) return [];
+	let n = wp(e.name), r = t.tables.guiadetv[n], i = t.tables.meuguia[n], a = r ? Ap(t.central.g?.[r], e.id, !0) : [];
+	return a.length ? a : i ? Ap(t.central.m?.[i], e.id, !1) : [];
+}
+var Mp = [], Np = !1, Pp = null;
+function Fp(e) {
 	return wp(String(e || "").replace(/-/g, " "));
 }
-function jp(e) {
+function Ip(e) {
 	if (typeof e == "number") return new Date(Math.abs(e) < 1e12 ? e * 1e3 : e);
 	let t = String(e ?? "").trim();
 	if (/^\d{14}(?:\s*[+-]\d{4})?$/.test(t)) {
@@ -51333,36 +51384,37 @@ function jp(e) {
 	}
 	return new Date(t);
 }
-function Mp(e) {
+function Lp(e) {
 	Ep.forEach((t) => {
 		try {
 			t(e);
 		} catch {}
 	});
 }
-function Np(e) {
-	Dp = Array.isArray(e) ? e : [], Op = !1, Lp();
+function Rp(e) {
+	Mp = Array.isArray(e) ? e : [], Np = !1, Hp();
 }
-function Pp(e) {
+function zp(e) {
 	return Ep.add(e), () => Ep.delete(e);
 }
-function Fp() {
-	return Op;
+function Bp() {
+	return Np;
 }
-function Ip(e) {
-	return Ap(e);
+function Vp(e) {
+	return Fp(e);
 }
-async function Lp() {
-	if (Op) return !0;
-	if (kp) return kp;
+async function Hp() {
+	if (Np) return !0;
+	if (Pp) return Pp;
 	let e = window.KamuflaTVBridge?.getEPG;
-	return !e || !Dp.length ? !1 : (kp = (async () => {
-		let t = 0, n = /* @__PURE__ */ new Set(), r = Array.from({ length: Math.min(8, Dp.length) }, async () => {
-			for (; t < Dp.length;) {
-				let r = Dp[t++];
+	return !e || !Mp.length ? !1 : (Pp = (async () => {
+		let t = 0, n = /* @__PURE__ */ new Set(), r = Array.from({ length: Math.min(8, Mp.length) }, async () => {
+			for (; t < Mp.length;) {
+				let r = Mp[t++];
 				try {
-					let t = ((await e(r.id))?.programs || []).map((e, t) => {
-						let n = jp(e.start), i = jp(e.stop);
+					let t = await jp(r);
+					t.length || (t = ((await e(r.id))?.programs || []).map((e, t) => {
+						let n = Ip(e.start), i = Ip(e.stop);
 						return !Number.isFinite(n.getTime()) || !Number.isFinite(i.getTime()) || i <= n ? null : {
 							id: r.id + "-" + n.getTime() + "-" + t,
 							title: String(e.title || "Programa"),
@@ -51372,34 +51424,33 @@ async function Lp() {
 							category: e.category || void 0,
 							thumbnail: e.thumbnail || void 0
 						};
-					}).filter((e) => !!e);
-					Tp.set(Ap(r.id), t), n.add(Ap(r.id));
+					}).filter((e) => !!e)), Tp.set(Fp(r.id), t), n.add(Fp(r.id));
 				} catch {}
 			}
 		});
-		return await Promise.all(r), Op = !0, Mp(n), !0;
+		return await Promise.all(r), Np = !0, Lp(n), !0;
 	})().finally(() => {
-		kp = null;
-	}), kp);
+		Pp = null;
+	}), Pp);
 }
-function Rp(e) {
+function Up(e) {
 	return {
 		channelId: e,
-		programs: Tp.get(Ap(e)) || []
+		programs: Tp.get(Fp(e)) || []
 	};
 }
-function zp(e) {
-	let t = Tp.get(Ap(e)) || [], n = Date.now(), r = t.findIndex((e) => e.startTime.getTime() <= n && e.endTime.getTime() > n), i = r >= 0 ? t[r] : null;
+function Wp(e) {
+	let t = Tp.get(Fp(e)) || [], n = Date.now(), r = t.findIndex((e) => e.startTime.getTime() <= n && e.endTime.getTime() > n), i = r >= 0 ? t[r] : null;
 	return {
 		current: i,
 		next: r >= 0 ? t[r + 1] || null : t.find((e) => e.startTime.getTime() > n) || null,
 		progress: i ? Math.max(0, Math.min(100, (n - i.startTime.getTime()) / (i.endTime.getTime() - i.startTime.getTime()) * 100)) : 0
 	};
 }
-async function Bp(e) {
-	return await Lp(), zp(e);
+async function Gp(e) {
+	return await Hp(), Wp(e);
 }
-function Vp(e, t) {
+function Kp(e, t) {
 	let n = 0, r = e.length;
 	for (; n < r;) {
 		let i = n + r >>> 1;
@@ -51408,7 +51459,7 @@ function Vp(e, t) {
 	return n;
 }
 // node_modules/react/cjs/react-jsx-runtime.production.js
-var Hp = /* @__PURE__ */ o(((e) => {
+var qp = /* @__PURE__ */ o(((e) => {
 	var t = Symbol.for("react.transitional.element"), n = Symbol.for("react.fragment");
 	function r(e, n, r) {
 		var i = null;
@@ -51423,7 +51474,7 @@ var Hp = /* @__PURE__ */ o(((e) => {
 		};
 	}
 	e.Fragment = n, e.jsx = r, e.jsxs = r;
-})), Up = /* @__PURE__ */ o(((e) => {
+})), Jp = /* @__PURE__ */ o(((e) => {
 	process.env.NODE_ENV !== "production" && (function() {
 		function t(e) {
 			if (e == null) return null;
@@ -51598,40 +51649,40 @@ var Hp = /* @__PURE__ */ o(((e) => {
 		};
 	})();
 })), X = (/* @__PURE__ */ o(((e, t) => {
-	t.exports = process.env.NODE_ENV === "production" ? Hp() : Up();
-})))(), Wp = (e) => e.toLocaleTimeString("pt-BR", {
+	t.exports = process.env.NODE_ENV === "production" ? qp() : Jp();
+})))(), Yp = (e) => e.toLocaleTimeString("pt-BR", {
 	hour: "2-digit",
 	minute: "2-digit"
-}), Gp = (e, t) => {
+}), Xp = (e, t) => {
 	let n = Math.round((t.getTime() - e.getTime()) / 6e4);
 	if (n < 60) return `${n}min`;
 	let r = Math.floor(n / 60), i = n % 60;
 	return i > 0 ? `${r}h${i}min` : `${r}h`;
-}, Kp = (0, x.memo)(function({ channel: e, isVisible: t, onOpenGuide: n }) {
+}, Zp = (0, x.memo)(function({ channel: e, isVisible: t, onOpenGuide: n }) {
 	let [r, i] = (0, x.useState)(null), [a, o] = (0, x.useState)(!1), [s, c] = (0, x.useState)([]), [l, u] = (0, x.useState)(!0), [, d] = (0, x.useState)(0), f = (0, x.useCallback)(() => {
 		if (!e) return;
-		let t = zp(e.id);
+		let t = Wp(e.id);
 		if (i(t), a) {
-			let t = Rp(e.id), n = /* @__PURE__ */ new Date(), r = t.programs.filter((e) => e.startTime > n).slice(0, 5);
+			let t = Up(e.id), n = /* @__PURE__ */ new Date(), r = t.programs.filter((e) => e.startTime > n).slice(0, 5);
 			c(r);
 		}
 	}, [e, a]);
 	if ((0, x.useEffect)(() => {
-		Lp();
-		let t = Pp((t) => {
-			e && (t.has(Ip(e.id)) || t.size === 0) && (f(), u(!1), d((e) => e + 1));
+		Hp();
+		let t = zp((t) => {
+			e && (t.has(Vp(e.id)) || t.size === 0) && (f(), u(!1), d((e) => e + 1));
 		});
 		return () => t();
 	}, [e, f]), (0, x.useEffect)(() => {
 		if (!e) return;
-		u(!0), Bp(e.id).then((e) => {
+		u(!0), Gp(e.id).then((e) => {
 			i(e), u(!1);
 		}), f();
 		let t = setInterval(f, 3e4);
 		return () => clearInterval(t);
 	}, [e, f]), (0, x.useEffect)(() => {
 		if (a && e) {
-			let t = Rp(e.id), n = /* @__PURE__ */ new Date(), r = t.programs.filter((e) => e.startTime > n).slice(0, 5);
+			let t = Up(e.id), n = /* @__PURE__ */ new Date(), r = t.programs.filter((e) => e.startTime > n).slice(0, 5);
 			c(r);
 		}
 	}, [a, e]), !r?.current) return /* @__PURE__ */ (0, X.jsx)("div", {
@@ -51708,14 +51759,14 @@ var Hp = /* @__PURE__ */ o(((e) => {
 										/* @__PURE__ */ (0, X.jsxs)("span", {
 											className: "program-time",
 											children: [
-												Wp(p.startTime),
+												Yp(p.startTime),
 												" - ",
-												Wp(p.endTime)
+												Yp(p.endTime)
 											]
 										}),
 										/* @__PURE__ */ (0, X.jsx)("span", {
 											className: "program-duration",
-											children: Gp(p.startTime, p.endTime)
+											children: Xp(p.startTime, p.endTime)
 										}),
 										p.category && /* @__PURE__ */ (0, X.jsx)("span", {
 											className: "program-category",
@@ -51746,7 +51797,7 @@ var Hp = /* @__PURE__ */ o(((e) => {
 								children: m.title
 							}), /* @__PURE__ */ (0, X.jsx)("span", {
 								className: "program-time-small",
-								children: Wp(m.startTime)
+								children: Yp(m.startTime)
 							})]
 						})]
 					}),
@@ -51796,7 +51847,7 @@ var Hp = /* @__PURE__ */ o(((e) => {
 						children: [
 							/* @__PURE__ */ (0, X.jsx)("span", {
 								className: "upcoming-time",
-								children: Wp(e.startTime)
+								children: Yp(e.startTime)
 							}),
 							/* @__PURE__ */ (0, X.jsxs)("div", {
 								className: "upcoming-info",
@@ -51810,7 +51861,7 @@ var Hp = /* @__PURE__ */ o(((e) => {
 							}),
 							/* @__PURE__ */ (0, X.jsx)("span", {
 								className: "upcoming-duration",
-								children: Gp(e.startTime, e.endTime)
+								children: Xp(e.startTime, e.endTime)
 							})
 						]
 					}, e.id))
@@ -51818,7 +51869,7 @@ var Hp = /* @__PURE__ */ o(((e) => {
 			})
 		]
 	});
-}), qp = new class {
+}), Qp = new class {
 	castContext = null;
 	remotePlayer = null;
 	remotePlayerController = null;
@@ -52196,88 +52247,88 @@ var Hp = /* @__PURE__ */ o(((e) => {
 	}
 }();
 // saimo-player/src/utils/sourceOrder.ts
-function Jp(e) {
+function $p(e) {
 	let t = [], n = [];
 	for (let r of e) (/^https:\/\//i.test(r.url.trim()) ? t : n).push(r);
 	return [...t, ...n];
 }
 // saimo-player/src/utils/streamUrl.ts
-function Yp(e) {
+function em(e) {
 	return e.toLowerCase().includes(".mpd");
 }
-function Xp(e) {
+function tm(e) {
 	let t = e.toLowerCase().split("?")[0];
 	return t.includes(".m3u8") || t.endsWith(".txt");
 }
-function Zp(e) {
+function nm(e) {
 	return /\.ts(\?|$)/i.test(e);
 }
-function Qp(e) {
+function rm(e) {
 	return D() || e.url.includes("cloudfront-net.lat") ? !1 : e.url.startsWith("http://") || e.url.split("?")[0].toLowerCase().endsWith(".txt");
 }
-function $p() {
+function im() {
 	let e = globalThis.__SAIMO_PROXY__;
 	if (e) return e;
-	let t = D() ? em : typeof window < "u" ? window.location.origin : "";
-	return nm && t !== tm ? tm : t;
+	let t = D() ? am : typeof window < "u" ? window.location.origin : "";
+	return sm && t !== om ? om : t;
 }
-var em = "https://saimo-tv.pages.dev", tm = "https://saimo-tv2.pages.dev", nm = !1;
-function rm() {
+var am = "https://saimo-tv.pages.dev", om = "https://saimo-tv2.pages.dev", sm = !1;
+function cm() {
 	return !!globalThis.__SAIMO_PROXY__;
 }
-function im(e) {
+function lm(e) {
 	return !!(e.referer || e.userAgent);
 }
-function am(e) {
-	let t = `${$p()}/api/proxy?url=${encodeURIComponent(e.url)}`;
+function um(e) {
+	let t = `${im()}/api/proxy?url=${encodeURIComponent(e.url)}`;
 	return e.referer && (t += `&referer=${encodeURIComponent(e.referer)}`), e.userAgent && (t += `&ua=${encodeURIComponent(e.userAgent)}`), t;
 }
-var om = "saimo-sem-cors";
-function sm() {
+var dm = "saimo-sem-cors";
+function fm() {
 	try {
-		let e = localStorage.getItem(om);
+		let e = localStorage.getItem(dm);
 		return e ? JSON.parse(e) : ["jmp2.uk"];
 	} catch {
 		return ["jmp2.uk"];
 	}
 }
-function cm(e) {
+function pm(e) {
 	try {
 		if (e.includes("cloudfront-net.lat")) return;
-		let t = new URL(e).host, n = sm();
+		let t = new URL(e).host, n = fm();
 		if (n.includes(t)) return;
-		localStorage.setItem(om, JSON.stringify([...n, t].slice(-100)));
+		localStorage.setItem(dm, JSON.stringify([...n, t].slice(-100)));
 	} catch {}
 }
-function lm(e) {
+function mm(e) {
 	try {
-		return !e.url.includes("cloudfront-net.lat") && sm().includes(new URL(e.url).host);
+		return !e.url.includes("cloudfront-net.lat") && fm().includes(new URL(e.url).host);
 	} catch {
 		return !1;
 	}
 }
-function um(e) {
+function hm(e) {
 	let t = [], n = D();
-	for (let r of Jp(e)) {
+	for (let r of $p(e)) {
 		let e = n && !r.referer && !r.userAgent;
 		e && t.push({
 			source: r,
 			url: r.url,
 			viaProxy: !1
-		}), e && Xp(r.url) && O() && t.push({
+		}), e && tm(r.url) && O() && t.push({
 			source: r,
 			url: r.url,
 			viaProxy: !1,
 			nativo: !0
-		}), rm() ? (n || Qp(r) || lm(r) || t.push({
+		}), cm() ? (n || rm(r) || mm(r) || t.push({
 			source: r,
 			url: r.url,
 			viaProxy: !1
 		}), t.push({
 			source: r,
-			url: am(r),
+			url: um(r),
 			viaProxy: !0
-		})) : e || im(r) || r.url.includes("mais.uol.com.br") || t.push({
+		})) : e || lm(r) || r.url.includes("mais.uol.com.br") || t.push({
 			source: r,
 			url: r.url,
 			viaProxy: !1
@@ -52285,7 +52336,7 @@ function um(e) {
 	}
 	return t;
 }
-function dm(e, t) {
+function gm(e, t) {
 	let n, r;
 	try {
 		n = new URL(e), r = new URL(t);
@@ -52307,42 +52358,42 @@ function dm(e, t) {
 	return `${r.protocol}//${r.host}${c}${r.search}${r.hash}`;
 }
 // saimo-player/src/utils/hlsLoader.ts
-function fm(e) {
+function _m(e) {
 	let t = bp.DefaultConfig.loader;
 	class n extends t {
 		load(t, n, r) {
-			t.url = dm(e, t.url), super.load(t, n, r);
+			t.url = gm(e, t.url), super.load(t, n, r);
 		}
 	}
 	return n;
 }
 // saimo-player/src/utils/segmentoDireto.ts
-var pm = "saimo-segmento-direto", mm = 216e5, hm = /(?!)/, gm = null;
-function _m() {
-	if (gm) return gm;
-	gm = {};
+var vm = "saimo-segmento-direto", ym = 216e5, bm = /(?!)/, xm = null;
+function Sm() {
+	if (xm) return xm;
+	xm = {};
 	try {
-		let e = JSON.parse(localStorage.getItem(pm) || "{}"), t = Date.now();
-		for (let [n, r] of Object.entries(e)) r && (r.e === "ok" || r.e === "proxy") && t - r.em < mm && (gm[n] = r);
+		let e = JSON.parse(localStorage.getItem(vm) || "{}"), t = Date.now();
+		for (let [n, r] of Object.entries(e)) r && (r.e === "ok" || r.e === "proxy") && t - r.em < ym && (xm[n] = r);
 	} catch {}
-	return gm;
+	return xm;
 }
-function vm(e) {
-	return _m()[e]?.e;
+function Cm(e) {
+	return Sm()[e]?.e;
 }
-function ym(e, t) {
-	let n = _m();
+function wm(e, t) {
+	let n = Sm();
 	if (n[e]?.e !== t) {
 		n[e] = {
 			e: t,
 			em: Date.now()
 		};
 		try {
-			localStorage.setItem(pm, JSON.stringify(n));
+			localStorage.setItem(vm, JSON.stringify(n));
 		} catch {}
 	}
 }
-function bm(e) {
+function Tm(e) {
 	let t;
 	try {
 		t = new URL(e);
@@ -52364,17 +52415,17 @@ function bm(e) {
 	} catch {
 		return null;
 	}
-	return hm.test(i) || vm(i) === "proxy" ? null : r;
+	return bm.test(i) || Cm(i) === "proxy" ? null : r;
 }
-function xm(e) {
+function Em(e) {
 	if (!(e instanceof ArrayBuffer) || e.byteLength === 0) return !1;
 	let t = new Uint8Array(e, 0, 1)[0];
 	return t !== 60 && t !== 123;
 }
-function Sm(e, t) {
+function Dm(e, t) {
 	t.aborted = e.aborted, t.loaded = e.loaded, t.total = e.total, t.chunkCount = e.chunkCount, t.bwEstimate = e.bwEstimate, Object.assign(t.loading, e.loading), Object.assign(t.parsing, e.parsing), Object.assign(t.buffering, e.buffering);
 }
-function Cm() {
+function Om() {
 	let e = bp.DefaultConfig.loader, t = bp.LoadStats, n = () => t ? new t() : {
 		aborted: !1,
 		loaded: 0,
@@ -52409,7 +52460,7 @@ function Cm() {
 		}
 		load(t, n, r) {
 			this.context = t;
-			let i = t.url, a = bm(i);
+			let i = t.url, a = Tm(i);
 			if (!a) {
 				this.pelo(i, t, n, r);
 				return;
@@ -52432,9 +52483,9 @@ function Cm() {
 				try {
 					e?.abort(), e?.destroy();
 				} catch {}
-				ym(o, "proxy"), this.pelo(i, t, n, r);
+				wm(o, "proxy"), this.pelo(i, t, n, r);
 			};
-			this.relogio = setTimeout(c, vm(o) === "ok" ? 12e3 : 5e3);
+			this.relogio = setTimeout(c, Cm(o) === "ok" ? 12e3 : 5e3);
 			let l = new e(this.config);
 			this.atual = l;
 			let u = {
@@ -52447,7 +52498,7 @@ function Cm() {
 				retryDelay: 0
 			}, {
 				onSuccess: (e, n, a, l) => {
-					s || (xm(e.data) ? (s = !0, this.cancelarDireto = null, this.limparRelogio(), ym(o, "ok"), Sm(n, this.stats), r.onSuccess({
+					s || (Em(e.data) ? (s = !0, this.cancelarDireto = null, this.limparRelogio(), wm(o, "ok"), Dm(n, this.stats), r.onSuccess({
 						...e,
 						url: i
 					}, this.stats, t, l)) : c());
@@ -52461,7 +52512,7 @@ function Cm() {
 		pelo(t, n, r, i) {
 			let a = new e(this.config);
 			this.atual = a;
-			let o = (e) => (Sm(e, this.stats), this.stats);
+			let o = (e) => (Dm(e, this.stats), this.stats);
 			a.load({
 				...n,
 				url: t
@@ -52504,11 +52555,11 @@ function Cm() {
 	return r;
 }
 // saimo-player/src/plataforma/bloqueioExtensoes.ts
-var wm = "saimo-extensao-bloqueada", Tm = null;
-function Em() {
-	return Tm || Nm(), Tm;
+var km = "saimo-extensao-bloqueada", Am = null;
+function jm() {
+	return Am || Lm(), Am;
 }
-function Dm() {
+function Mm() {
 	document.querySelectorAll("video, audio").forEach((e) => {
 		let t = e;
 		try {
@@ -52516,25 +52567,25 @@ function Dm() {
 		} catch {}
 	});
 }
-function Om(e) {
-	Tm || (Tm = e, window.dispatchEvent(new CustomEvent(wm, { detail: e }))), Dm();
+function Nm(e) {
+	Am || (Am = e, window.dispatchEvent(new CustomEvent(km, { detail: e }))), Mm();
 }
-var km = null;
-function Am(e) {
+var Pm = null;
+function Fm(e) {
 	try {
-		if (!km) {
+		if (!Pm) {
 			let e = document.createElement("iframe");
-			e.style.display = "none", document.documentElement.appendChild(e), km = e.contentWindow.Function.prototype.toString, e.remove();
+			e.style.display = "none", document.documentElement.appendChild(e), Pm = e.contentWindow.Function.prototype.toString, e.remove();
 		}
-		return km.call(e);
+		return Pm.call(e);
 	} catch {
 		return Function.prototype.toString.call(e);
 	}
 }
-function jm(e) {
-	return typeof e != "function" || /\{\s*\[native code\]\s*\}\s*$/.test(Am(e));
+function Z(e) {
+	return typeof e != "function" || /\{\s*\[native code\]\s*\}\s*$/.test(Fm(e));
 }
-function Mm() {
+function Im() {
 	let e = window, t = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "src"), n = [
 		["fetch", e.fetch],
 		["XMLHttpRequest.open", e.XMLHttpRequest?.prototype?.open],
@@ -52544,28 +52595,28 @@ function Mm() {
 		["SourceBuffer.appendBuffer", e.SourceBuffer?.prototype?.appendBuffer],
 		["HTMLMediaElement.src", t?.set]
 	];
-	for (let [e, t] of n) if (!jm(t)) return e;
+	for (let [e, t] of n) if (!Z(t)) return e;
 	return null;
 }
-function Nm() {
-	document.querySelector("script[data-m3u8-injected]") && Om("FlowPick"), window.__flowpickPageHook && Om("FlowPick");
-	let e = Mm();
-	e && Om(`captura de mídia (${e})`);
+function Lm() {
+	document.querySelector("script[data-m3u8-injected]") && Nm("FlowPick"), window.__flowpickPageHook && Nm("FlowPick");
+	let e = Im();
+	e && Nm(`captura de mídia (${e})`);
 }
-function Pm(e) {
+function Rm(e) {
 	let t = (t) => e(t.detail);
-	return window.addEventListener(wm, t), () => window.removeEventListener(wm, t);
+	return window.addEventListener(km, t), () => window.removeEventListener(km, t);
 }
 // saimo-player/src/services/zeroDelay.ts
-var Fm = "saimo-zero-delay", Z = "saimo-zero-delay-mudou", Im = new class {
+var zm = "saimo-zero-delay", Bm = "saimo-zero-delay-mudou", Vm = new class {
 	getModo() {
 		if (typeof window > "u" || !window.localStorage) return "off";
-		localStorage.getItem("saimo-zero-delay-off-v1") !== "1" && (localStorage.setItem("saimo-zero-delay-off-v1", "1"), localStorage.setItem(Fm, JSON.stringify("off")));
-		let e = localStorage.getItem(Fm);
+		localStorage.getItem("saimo-zero-delay-off-v1") !== "1" && (localStorage.setItem("saimo-zero-delay-off-v1", "1"), localStorage.setItem(zm, JSON.stringify("off")));
+		let e = localStorage.getItem(zm);
 		return e === "equilibrado" || e === "agressivo" ? e : "off";
 	}
 	setModo(e) {
-		typeof window < "u" && window.localStorage && (localStorage.setItem(Fm, e), window.dispatchEvent(new CustomEvent(Z, { detail: { modo: e } })));
+		typeof window < "u" && window.localStorage && (localStorage.setItem(zm, e), window.dispatchEvent(new CustomEvent(Bm, { detail: { modo: e } })));
 	}
 	isAtivo() {
 		return this.getModo() !== "off";
@@ -52670,9 +52721,9 @@ var Fm = "saimo-zero-delay", Z = "saimo-zero-delay-mudou", Im = new class {
 		} };
 	}
 }();
-Im.getModo();
+Vm.getModo();
 // node_modules/shaka-player/dist/shaka-player.compiled.js
-var Lm = /* @__PURE__ */ o(((e) => {
+var Hm = /* @__PURE__ */ o(((e) => {
 	var t;
 	(function() {
 		var n = typeof window < "u" ? window : global, r = {};
@@ -63292,7 +63343,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 			}
 			function xp(e) {
 				var t = e.i.get(Tt);
-				t && (Gp(t) && yd(e.h.Y), Qp(t), $p(t).catch(function() {}), e.J = e.i.get(Tt), e.i.delete(Tt), t.stream && t.stream.closeSegmentIndex && t.stream.closeSegmentIndex()), e.F = null;
+				t && (Kp(t) && yd(e.h.Y), Qp(t), $p(t).catch(function() {}), e.J = e.i.get(Tt), e.i.delete(Tt), t.stream && t.stream.closeSegmentIndex && t.stream.closeSegmentIndex()), e.F = null;
 			}
 			function Sp(e, t) {
 				for (var n = e.h.Wa() < 0, r = y(e.i.values()), i = r.next(); !i.done; i = r.next()) i = i.value, i.sa && i.sa.je(n), i.ma && i.ma.je(n), n && (i.sa = null, i.endOfStream = !1, i.Ma || i.jb || i.Wb || i.Vb || Zp(e, i, 0));
@@ -63368,7 +63419,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 						return n = um(e, !0), r = e.h.Y, u.h(r.init(n, e.j.sequenceMode, e.j.type, e.j.ignoreManifestTimestampsInSegmentsMode), 2);
 					}
 					for (Ga(e.m), e.updateDuration().catch(function() {}), i = y(n.keys()), a = i.next(); !a.done; a = i.next()) o = a.value, s = n.get(o), e.i.has(o) || (c = jp(e, s), (l = t.get(s.id)) && (Uf(l, function(t, n, r) {
-						return qp(e, t, n, r);
+						return Jp(e, t, n, r);
 					}), c.ma = l), e.i.set(o, c), Zp(e, c, 0));
 					sm(e), u.l();
 				});
@@ -63408,7 +63459,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 				if (e.o.has(t)) return e.o.get(t);
 				var n = e.i.get(t.type);
 				return (n &&= n.ma) && t === n.j ? n : e.l.segmentPrefetchLimit > 0 ? new Hf(e.l.segmentPrefetchLimit, t, function(t, n, r) {
-					return qp(e, t, n, r);
+					return Jp(e, t, n, r);
 				}, e.h.Wa() < 0, e.h.Mn, e.h.Wa, function(t) {
 					var n = e.C, r = t.endTime;
 					return t = ap(n, t.startTime), !(!(!t || r > t.end + .001) && !n.l.has(t));
@@ -63493,7 +63544,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 				});
 			}
 			function Fp(e, t) {
-				if (Gp(t)) return vd(e.h.Y, t.stream.originalId || ""), null;
+				if (Kp(t)) return vd(e.h.Y, t.stream.originalId || ""), null;
 				if (t.type == Tt && yd(e.h.Y), t.stream.isAudioMuxedInVideo && t.type == "audio") return null;
 				if (t.type != Tt && cd(e.h.Y)) return rm(e, !0), null;
 				var n = e.l.updateIntervalSeconds / Math.max(1, Math.abs(e.h.Wa()));
@@ -63504,15 +63555,15 @@ var Lm = /* @__PURE__ */ o(((e) => {
 				var s = i ? pd(e.h.Y, t.type, r) : fd(e.h.Y, t.type, r);
 				t.type == "video" && !e.i.has("audio") && e.h.Y.l.has("audio") && (o = i ? pd(e.h.Y, "audio", r) : fd(e.h.Y, "audio", r), s = Math.min(s, o)), o = Math.max(1, Math.max(e.l.rebufferingGoal, e.l.bufferingGoal) * e.D);
 				var c = e.j.presentationTimeline.xa() ? 1e400 : e.j.presentationTimeline.getDuration() - a, l = ud(e.h.Y, t.type);
-				if (!i && c < 1e-6 && l) return t.endOfStream = !0, t.type == "video" && ((n = e.i.get(Tt)) && Gp(n) && (n.endOfStream = !0), (n = e.i.get("audio")) && n.stream.isAudioMuxedInVideo && (n.endOfStream = !0)), null;
+				if (!i && c < 1e-6 && l) return t.endOfStream = !0, t.type == "video" && ((n = e.i.get(Tt)) && Kp(n) && (n.endOfStream = !0), (n = e.i.get("audio")) && n.stream.isAudioMuxedInVideo && (n.endOfStream = !0)), null;
 				if (t.endOfStream = !1, i) {
 					var u = e.j.presentationTimeline.Hb();
 					if (l != null && a <= u + 1e-6) return null;
 				}
 				if (s > 0 && e.l.stopFetchingOnPause && e.h.video.paused || s >= o) return n / 2;
-				if (u = !t.sa, s = Lp(e, t, r, l), !s) return !e.j.presentationTimeline.xa() && c < 1e-6 ? (t.endOfStream = !0, t.type == "video" && (n = e.i.get(Tt)) && Gp(n) && (n.endOfStream = !0), null) : (e = 1e400, (t = t.Ta) && (e = t.endTime - t.startTime), Math.min(e / 2, n));
+				if (u = !t.sa, s = Lp(e, t, r, l), !s) return !e.j.presentationTimeline.xa() && c < 1e-6 ? (t.endOfStream = !0, t.type == "video" && (n = e.i.get(Tt)) && Kp(n) && (n.endOfStream = !0), null) : (e = 1e400, (t = t.Ta) && (e = t.endTime - t.startTime), Math.min(e / 2, n));
 				c = t.wb, l = s.initSegmentReference, c && l && il(l, c) && (c.h = l.h), c = !1, u && t.Zg && (c = !0, t.Zg = !1), u = 1e400, l = -1e400;
-				for (var d = y(e.i.values()), f = d.next(); !f.done; f = d.next()) f = f.value, Gp(f) || f.stream.isAudioMuxedInVideo || f.sa && !f.sa.current() || (f = Ip(e, f, r), u = Math.min(u, f), l = Math.max(l, f));
+				for (var d = y(e.i.values()), f = d.next(); !f.done; f = d.next()) f = f.value, Kp(f) || f.stream.isAudioMuxedInVideo || f.sa && !f.sa.current() || (f = Ip(e, f, r), u = Math.min(u, f), l = Math.max(l, f));
 				return (i ? l - a : a - u) >= Math.max(e.j.presentationTimeline.i, .5) ? n : (t.ma && t.sa && !e.o.has(t.stream) && (t.ma.fb(s.startTime + .001), Wf(t.ma, s.startTime).catch(function() {})), om(e) && lm(e, t, s) || (Rp(e, t, r, s, c).catch(function() {}), t.Qc && zp(e, t.Qc, r, o)), null);
 			}
 			function Ip(e, t, n) {
@@ -63544,7 +63595,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 						case 1:
 							if (a = Et, o = t.stream, s = t.sa, t.Ma = !0, x.o(2), r.kc() == 2) throw new G(1, 1, 1011);
 							return x.h(Vp(e, t, r, i), 4);
-						case 4: return Ga(e.m), e.G ? x.return() : (c = { sd: null }, Jp(e.j, e.l.lowLatencyMode, o, r) ? (d = /* @__PURE__ */ new Uint8Array(), p = f = !1, h = function(a) {
+						case 4: return Ga(e.m), e.G ? x.return() : (c = { sd: null }, X(e.j, e.l.lowLatencyMode, o, r) ? (d = /* @__PURE__ */ new Uint8Array(), p = f = !1, h = function(a) {
 							var s, l, u, h;
 							return P(function(g) {
 								switch (g.i) {
@@ -63556,7 +63607,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 											g.B(4);
 											break;
 										}
-										return u = d.subarray(0, l), d = d.subarray(l), g.h(X(e, t, n, o, r, u, !0, i), 5);
+										return u = d.subarray(0, l), d = d.subarray(l), g.h(Wp(e, t, n, o, r, u, !0, i), 5);
 									case 5: h = g.j, c.sd ?? (c = h), t.ma && t.sa && Wf(t.ma, r.startTime, !0);
 									case 4:
 										g.u(0);
@@ -63564,8 +63615,8 @@ var Lm = /* @__PURE__ */ o(((e) => {
 									case 2: m = g.m(), g.l();
 								}
 							});
-						}, x.h(Kp(e, t, r, h), 9)) : (l = Kp(e, t, r), x.h(l, 7)));
-						case 7: return u = x.j, Ga(e.m), e.G ? x.return() : (Ga(e.m), t.Vb ? (t.Ma = !1, Zp(e, t, 0), x.return()) : ip(e.C, r.startTime, r.endTime) ? (t.Ma = !1, t.jb || Zp(e, t, 0), x.return()) : x.h(X(e, t, n, o, r, u, !1, i), 8));
+						}, x.h(qp(e, t, r, h), 9)) : (l = qp(e, t, r), x.h(l, 7)));
+						case 7: return u = x.j, Ga(e.m), e.G ? x.return() : (Ga(e.m), t.Vb ? (t.Ma = !1, Zp(e, t, 0), x.return()) : ip(e.C, r.startTime, r.endTime) ? (t.Ma = !1, t.jb || Zp(e, t, 0), x.return()) : x.h(Wp(e, t, n, o, r, u, !1, i), 8));
 						case 8:
 							c = x.j, x.B(6);
 							break;
@@ -63575,7 +63626,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 								x.B(10);
 								break;
 							}
-							return f = !0, Ga(e.m), e.G ? x.return() : t.Vb ? (t.Ma = !1, Zp(e, t, 0), x.return()) : x.h(X(e, t, n, o, r, g, !1, i), 11);
+							return f = !0, Ga(e.m), e.G ? x.return() : t.Vb ? (t.Ma = !1, Zp(e, t, 0), x.return()) : x.h(Wp(e, t, n, o, r, g, !1, i), 11);
 						case 11: c = x.j;
 						case 10: t.ma && t.sa && Wf(t.ma, r.startTime, !0);
 						case 6:
@@ -63604,7 +63655,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 								_.B(3);
 								break;
 							}
-							return t.wb = l, _.o(4), _.h(Kp(e, t, l), 6);
+							return t.wb = l, _.o(4), _.h(qp(e, t, l), 6);
 						case 6:
 							if (u = _.j, !e.h) return _.return();
 							var v = e.h.Y;
@@ -63616,7 +63667,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 								_.B(0);
 								break;
 							}
-							return t.Ta = c, _.o(8), _.h(Kp(e, t, c), 10);
+							return t.Ta = c, _.o(8), _.h(qp(e, t, c), 10);
 						case 10:
 							if (f = _.j, !e.h) return _.return();
 							v = e.h.Y, v.I && At(v.I, f, 0, a), e.S.push(c.startTime), _.u(9);
@@ -63655,9 +63706,9 @@ var Lm = /* @__PURE__ */ o(((e) => {
 								t.od = !0, e.G = !0, e.h.onError(n), p.B(5);
 								break;
 							}
-							return e.D = 1, d = e.h.hc(), p.h(Wp(e, t, d), 5);
+							return e.D = 1, d = e.h.hc(), p.h(Gp(e, t, d), 5);
 						case 5: return p.return();
-						case 3: return t.Hi = !0, f = e.h.hc(), p.h(Wp(e, t, f), 2);
+						case 3: return t.Hi = !0, f = e.h.hc(), p.h(Gp(e, t, f), 2);
 						case 2: Zp(e, t, 4), p.l();
 					}
 				});
@@ -63665,7 +63716,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 			function Vp(e, t, n, r) {
 				var i, a, o, s, c, l, u, d, f, p, m, h, g, _, v;
 				return P(function(y) {
-					return y.i == 1 ? (i = Et, a = t.Ta == null, o = [], s = Math.max(0, Math.max(n.appendWindowStart, e.oa) - .1), c = Math.min(n.appendWindowEnd, e.na) + .1, e.l.clampAppendWindowToDuration && (l = e.j.presentationTimeline.getDuration(), l < 1e400 && (c = Math.min(c, l))), u = n.codecs || t.stream.codecs, d = jr(u), f = Mr(n.mimeType || t.stream.mimeType), p = n.timestampOffset, p == t.hg && s == t.Cc && c == t.Bc && d == t.gi && f == t.ii ? y.B(2) : y.h(Hp(e, t, p, s, c, n, d, f), 2)) : (il(n.initSegmentReference, t.wb) || (t.wb = n.initSegmentReference, n.l && n.initSegmentReference && (m = Kp(e, t, n.initSegmentReference), h = function() {
+					return y.i == 1 ? (i = Et, a = t.Ta == null, o = [], s = Math.max(0, Math.max(n.appendWindowStart, e.oa) - .1), c = Math.min(n.appendWindowEnd, e.na) + .1, e.l.clampAppendWindowToDuration && (l = e.j.presentationTimeline.getDuration(), l < 1e400 && (c = Math.min(c, l))), u = n.codecs || t.stream.codecs, d = jr(u), f = Mr(n.mimeType || t.stream.mimeType), p = n.timestampOffset, p == t.hg && s == t.Cc && c == t.Bc && d == t.gi && f == t.ii ? y.B(2) : y.h(Hp(e, t, p, s, c, n, d, f), 2)) : (il(n.initSegmentReference, t.wb) || (t.wb = n.initSegmentReference, n.l && n.initSegmentReference && (m = qp(e, t, n.initSegmentReference), h = function() {
 						var a, o, s, c, l, u, d, f, p, h, g;
 						return P(function(_) {
 							switch (_.i) {
@@ -63728,7 +63779,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 					t.wb = null, t.Cc = null, t.Bc = null, kp(e, t), n.l();
 				});
 			}
-			function X(e, t, n, r, i, a, o, s) {
+			function Wp(e, t, n, r, i, a, o, s) {
 				o = o !== void 0 && o, s = s !== void 0 && s;
 				var c, l, u, d, f;
 				return P(function(p) {
@@ -63738,27 +63789,27 @@ var Lm = /* @__PURE__ */ o(((e) => {
 							return P(function(d) {
 								return r = Ms(n.reader, n.version), a = r.Na, a ? (o = -a / u, s = Number(t.hg) || 0, s < o ? (c = t.Cc, l = t.Bc, d.h(Hp(e, t, o, c, l, i), 0)) : d.B(0)) : d.return();
 							});
-						}).parse(a, !1, o)), p.h(Wp(e, t, n), 2);
+						}).parse(a, !1, o)), p.h(Gp(e, t, n), 2);
 						case 2: return Ga(e.m), d = t.vd, t.vd = !1, p.h(e.h.Aj(t.type, a), 3);
 						case 3: return p.h(_d(e.h.Y, t.type, a, i, r, c, d, s, o), 4);
 						case 4: return f = p.j, Ga(e.m), p.return(f);
 					}
 				});
 			}
-			function Wp(e, t, n) {
+			function Gp(e, t, n) {
 				var r, i, a, o, s, c, l, u, d, f;
 				return P(function(p) {
 					if (p.i == 1) return e.J == t && (e.J = null), r = t.stream.segmentIndex, r instanceof Ef && (r.fb(e.j.presentationTimeline.Ib()), i = [], Df(r, function(e) {
 						i.push(e.Kf());
 					})), a = Math.max(e.l.bufferBehind * e.D, e.j.presentationTimeline.i), o = ld(e.h.Y, t.type), o == null ? p.return() : (s = n - o, c = e.l.evictionGoal, l = e.j.presentationTimeline.Hb(), u = e.j.presentationTimeline.Gb(), d = u - l, f = s - a, d > c && (f = Math.max(s - a, l - c - o)), f <= c ? p.return() : p.h(e.h.Y.remove(t.type, o, o + f, i), 2));
-					if (p.i != 4) return Ga(e.m), e.J ? p.h(Wp(e, e.J, n), 4) : p.B(0);
+					if (p.i != 4) return Ga(e.m), e.J ? p.h(Gp(e, e.J, n), 4) : p.B(0);
 					Ga(e.m), p.l();
 				});
 			}
-			function Gp(e) {
+			function Kp(e) {
 				return e && e.type == Tt && (e.stream.mimeType == zr || e.stream.mimeType == Br);
 			}
-			function Kp(e, t, n, r) {
+			function qp(e, t, n, r) {
 				var i, a, o, s, c;
 				return P(function(l) {
 					switch (l.i) {
@@ -63780,10 +63831,10 @@ var Lm = /* @__PURE__ */ o(((e) => {
 					}
 				});
 			}
-			function qp(e, t, n, r) {
-				return Jp(e.j, e.l.lowLatencyMode, n, t) || (r = null), Yp(t, n, r || null, e.l.retryParameters, e.h.$c);
+			function Jp(e, t, n, r) {
+				return X(e.j, e.l.lowLatencyMode, n, t) || (r = null), Yp(t, n, r || null, e.l.retryParameters, e.h.$c);
 			}
-			function Jp(t, n, r, i) {
+			function X(t, n, r, i) {
 				return t && t.isLowLatency && n && e.ReadableStream && i instanceof al && (r.mimeType == "video/mp4" || r.mimeType == "audio/mp4") ? t.type != "HLS" || i.o : !1;
 			}
 			function Yp(e, t, n, r, i, a) {
@@ -65008,7 +65059,7 @@ var Lm = /* @__PURE__ */ o(((e) => {
 				var r, i, a, o, s;
 				return P(function(c) {
 					return c.i == 1 ? (r = e.j.streaming.segmentPrefetchLimit || 2, i = new Hf(r, t, function(t, n, r) {
-						return Jp(e.h, e.j.streaming.lowLatencyMode, n, t) || (r = null), Yp(t, n, r || null, e.j.streaming.retryParameters, e.Da, e.I);
+						return X(e.h, e.j.streaming.lowLatencyMode, n, t) || (r = null), Yp(t, n, r || null, e.j.streaming.retryParameters, e.Da, e.I);
 					}, !1), e.G.set(t.id, i), t.segmentIndex ? c.B(2) : c.h(t.createSegmentIndex(), 2)) : (a = typeof e.C == "number" ? e.C : 0, (s = (o = t.segmentIndex.Fb(a)) ? o.next().value : null) || (s = t.segmentIndex.Ob()), s ? n ? s.initSegmentReference ? c.h(Gf(i, s.initSegmentReference), 0) : c.B(0) : c.h(Wf(i, s.startTime), 0) : c.B(0));
 				});
 			}
@@ -85280,20 +85331,20 @@ var Lm = /* @__PURE__ */ o(((e) => {
 			return r.shaka;
 		}) : n.shaka = r.shaka;
 	})();
-})), Rm = null;
-async function zm() {
-	if (Rm) return Rm;
-	let e = await Promise.resolve().then(() => /* @__PURE__ */ c(Lm(), 1)), t = e.default ?? e;
-	return t.polyfill.installAll(), Rm = t, t;
+})), Um = null;
+async function Wm() {
+	if (Um) return Um;
+	let e = await Promise.resolve().then(() => /* @__PURE__ */ c(Hm(), 1)), t = e.default ?? e;
+	return t.polyfill.installAll(), Um = t, t;
 }
-async function Bm(e, t, n, r, i = "off") {
-	let a = await zm();
+async function Gm(e, t, n, r, i = "off") {
+	let a = await Wm();
 	if (!a.Player.isBrowserSupported()) throw Error("Navegador sem suporte a DASH com DRM");
 	let o = new a.Player();
 	await o.attach(e);
 	let s = {};
 	if (n.keyId && n.key && (s.drm = { clearKeys: { [n.keyId]: n.key } }), i !== "off") {
-		let e = Im.obterConfigShaka(i);
+		let e = Vm.obterConfigShaka(i);
 		Object.assign(s, e);
 	}
 	return Object.keys(s).length > 0 && o.configure(s), o.addEventListener("error", (e) => {
@@ -85303,17 +85354,17 @@ async function Bm(e, t, n, r, i = "off") {
 	} };
 }
 // saimo-player/src/services/audioInteligente.ts
-var Vm = "saimo-audio-inteligente", Hm = new class {
+var Km = "saimo-audio-inteligente", qm = new class {
 	audioCtx = null;
 	compressor = null;
 	makeupGain = null;
 	connectedElements = /* @__PURE__ */ new WeakSet();
 	isAtivo() {
-		let e = localStorage.getItem(Vm);
+		let e = localStorage.getItem(Km);
 		return e === null || e === "true";
 	}
 	setAtivo(e) {
-		localStorage.setItem(Vm, e ? "true" : "false"), this.aplicarParametros(), window.dispatchEvent(new Event("saimo-audio-inteligente-mudou"));
+		localStorage.setItem(Km, e ? "true" : "false"), this.aplicarParametros(), window.dispatchEvent(new Event("saimo-audio-inteligente-mudou"));
 	}
 	obterAudioContext() {
 		if (this.audioCtx) return this.audioCtx;
@@ -85341,7 +85392,7 @@ var Vm = "saimo-audio-inteligente", Hm = new class {
 	}
 }();
 // saimo-player/src/utils/vigiaAoVivo.ts
-function Um(e) {
+function Jm(e) {
 	try {
 		let t = e.seekable;
 		if (!t || t.length === 0) return null;
@@ -85351,7 +85402,7 @@ function Um(e) {
 		return null;
 	}
 }
-function Wm(e) {
+function Ym(e) {
 	try {
 		let t = e.buffered;
 		if (!t || t.length === 0) return 0;
@@ -85362,9 +85413,9 @@ function Wm(e) {
 		return 0;
 	}
 }
-function Gm(e, t, n, r = !1) {
+function Xm(e, t, n, r = !1) {
 	let i = !1, a = 0, o = () => {
-		let n = Um(e);
+		let n = Jm(e);
 		if (n === null) return {
 			atrasoSegundos: null,
 			naBorda: !0,
@@ -85377,7 +85428,7 @@ function Gm(e, t, n, r = !1) {
 			bordaDisponivel: !0
 		};
 	}, s = () => {
-		let r = Um(e);
+		let r = Jm(e);
 		if (r === null) return;
 		let i = Math.max(0, r - (t === "agressivo" ? 2.8 : t === "equilibrado" ? 4.5 : 8));
 		if (Math.abs(e.currentTime - i) > 1.5) try {
@@ -85393,18 +85444,18 @@ function Gm(e, t, n, r = !1) {
 	};
 	let c = t === "agressivo" ? 2500 : 4e3, l = window.setInterval(() => {
 		if (i || e.paused || e.ended) return;
-		let n = Wm(e);
+		let n = Ym(e);
 		if (n > 0 && n < 1.5) {
 			e.playbackRate > 1 && (e.playbackRate = 1);
 			return;
 		}
-		let r = Um(e);
+		let r = Jm(e);
 		if (r === null) return;
 		let o = r - e.currentTime, c = performance.now();
 		t === "agressivo" ? o > 8 && c - a > 8e3 && n >= 3 && s() : o > 15 && c - a > 15e3 && n >= 4 && s();
 	}, c), u = () => {
 		if (typeof document < "u" && document.visibilityState === "visible" && !e.paused) {
-			let n = Um(e);
+			let n = Jm(e);
 			n !== null && n - e.currentTime > (t === "agressivo" ? 3 : 8) && s();
 		}
 	};
@@ -85418,15 +85469,15 @@ function Gm(e, t, n, r = !1) {
 }
 // saimo-player/src/services/telemetria.ts
 T();
-var Km = 2e4, qm = !1, Jm = 3e5, Ym, Xm = null, Zm = 0, Qm = 0, $m = !1, eh = !1, th = !1, nh = null, rh = 0, ih = 0;
-function ah() {
-	return Zm + (Qm ? Date.now() - Qm : 0);
+var Zm = 2e4, Qm = !1, $m = 3e5, eh, th = null, nh = 0, rh = 0, ih = !1, ah = !1, oh = !1, sh = null, ch = 0, lh = 0;
+function uh() {
+	return nh + (rh ? Date.now() - rh : 0);
 }
-function oh() {
-	Zm = 0, Qm = 0, $m = !1, eh = !1, th = !1, nh = null, rh = 0;
+function dh() {
+	nh = 0, rh = 0, ih = !1, ah = !1, oh = !1, sh = null, ch = 0;
 }
-var sh = 0;
-function ch() {
+var fh = 0;
+function ph() {
 	let e = "saimo-telemetria-id";
 	try {
 		let t = localStorage.getItem(e);
@@ -85440,17 +85491,17 @@ function ch() {
 		return "00000000-0000-4000-8000-" + Math.floor(Math.random() * 1e12).toString().padStart(12, "0");
 	}
 }
-var lh = ch();
-function uh(e) {
+var mh = ph();
+function hh(e) {
 	let t = 0x811c9dc5;
 	for (let n of new TextEncoder().encode(e)) t ^= n, t = Math.imul(t, 16777619) >>> 0;
 	return t;
 }
-function dh() {
+function gh() {
 	return 0;
 }
-uh(lh.toLowerCase()) % 1e4, dh() * 100;
-function fh(e) {
+hh(mh.toLowerCase()) % 1e4, gh() * 100;
+function _h(e) {
 	if (!e) return null;
 	try {
 		return new URL(e).host.replace(/^www\./, "");
@@ -85458,7 +85509,7 @@ function fh(e) {
 		return null;
 	}
 }
-function ph(e, t, n = "", r = "") {
+function vh(e, t, n = "", r = "") {
 	let i = (t) => {
 		let n = t.exec(e);
 		return n ? n[1] : "";
@@ -85470,51 +85521,51 @@ function ph(e, t, n = "", r = "") {
 		deviceType: l
 	};
 }
-async function mh() {
+async function yh() {
 	let e = typeof navigator.maxTouchPoints == "number" ? navigator.maxTouchPoints : 0, t = "", n = "", r = navigator.userAgentData;
 	if (r?.getHighEntropyValues) try {
 		let e = await Promise.race([r.getHighEntropyValues(["model", "platformVersion"]), new Promise((e) => setTimeout(() => e(null), 800))]);
 		e && (t = e.model || "", e.platform === "Android" && e.platformVersion && (n = e.platformVersion.split(".").slice(0, 2).join(".").replace(/\.0$/, "")));
 	} catch {}
-	return ph(navigator.userAgent, e, t, n);
+	return vh(navigator.userAgent, e, t, n);
 }
-function hh(e, t, n = !0) {
+function bh(e, t, n = !0) {
 	return Promise.resolve(null);
 }
-var gh = 3e4, _h = 0;
-function vh(e = !1) {
-	if (!e && Date.now() - _h < gh) return;
-	_h = Date.now();
-	let t = Xm ? Math.round(ah() / 1e3) : 0;
-	Zm = 0, Qm &&= Date.now(), hh("beat", {
+var xh = 3e4, Sh = 0;
+function Ch(e = !1) {
+	if (!e && Date.now() - Sh < xh) return;
+	Sh = Date.now();
+	let t = th ? Math.round(uh() / 1e3) : 0;
+	nh = 0, rh &&= Date.now(), bh("beat", {
 		seconds: t,
-		playing: Xm ? {
-			...Xm,
-			paused: eh,
-			quality: nh
+		playing: th ? {
+			...th,
+			paused: ah,
+			quality: sh
 		} : null
 	});
 }
-function yh() {
-	Ym !== void 0 && window.clearInterval(Ym), Ym = window.setInterval(() => vh(!0), Jm);
+function wh() {
+	eh !== void 0 && window.clearInterval(eh), eh = window.setInterval(() => Ch(!0), $m);
 }
-function bh(e, t = {}) {
-	xh(), hh("event", {
+function Th(e, t = {}) {
+	Eh(), bh("event", {
 		type: e,
 		...t
 	});
 }
-function xh() {
-	if (qm || typeof window > "u") return;
-	qm = !0, mh().then((e) => hh("hello", {
+function Eh() {
+	if (Qm || typeof window > "u") return;
+	Qm = !0, yh().then((e) => bh("hello", {
 		...e,
-		...Dh()
+		...Mh()
 	}, !1)).then(async (e) => {
 		if (e && e.ok) try {
 			let t = await e.json(), n = Number(t.heartbeatSeconds);
-			n >= 60 && n <= 3600 && (Jm = n * 1e3, yh());
+			n >= 60 && n <= 3600 && ($m = n * 1e3, wh());
 		} catch {}
-	}), yh();
+	}), wh();
 	for (let e of [
 		"playing",
 		"pause",
@@ -85529,61 +85580,61 @@ function xh() {
 		"emptied"
 	]) document.addEventListener(e, (e) => {
 		let t = e.target;
-		t instanceof HTMLVideoElement && t.dataset.monitor && Oh(t, e.type);
+		t instanceof HTMLVideoElement && t.dataset.monitor && Nh(t, e.type);
 	}, !0);
 	window.addEventListener("pagehide", () => {
-		vh(!0), Xm && hh("event", { type: "play_stop" });
+		Ch(!0), th && bh("event", { type: "play_stop" });
 	});
 	let e = (e, t) => {
-		sh >= 5 || /ResizeObserver|Script error\.?$|extension:\/\//.test(e) || (sh++, bh("error", { detail: `${e}\n${location.pathname}\n${t || ""}`.slice(0, 2800) }));
+		fh >= 5 || /ResizeObserver|Script error\.?$|extension:\/\//.test(e) || (fh++, Th("error", { detail: `${e}\n${location.pathname}\n${t || ""}`.slice(0, 2800) }));
 	};
 	window.addEventListener("error", (t) => e(t.message || "erro", t.error?.stack)), window.addEventListener("unhandledrejection", (t) => {
 		let n = t.reason;
 		e(n instanceof Error ? n.message : String(n), n instanceof Error ? n.stack : void 0);
 	});
 }
-function Sh(e, t, n, r, i = !0) {
-	xh(), Xm && Xm.title !== t && ah() >= Km && vh(), Xm?.title !== t && oh(), Qm &&= (Zm += Date.now() - Qm, 0), $m = !1, rh = 0, Xm = {
+function Dh(e, t, n, r, i = !0) {
+	Eh(), th && th.title !== t && uh() >= Zm && Ch(), th?.title !== t && dh(), rh &&= (nh += Date.now() - rh, 0), ih = !1, ch = 0, th = {
 		kind: e,
 		title: t,
-		host: fh(n)
-	}, i && bh("play_start", {
+		host: _h(n)
+	}, i && Th("play_start", {
 		kind: e,
 		title: t,
-		host: fh(n),
+		host: _h(n),
 		source: r
 	});
 }
-function Ch(e, t, n, r, i) {
-	bh("play_ok", {
+function Oh(e, t, n, r, i) {
+	Th("play_ok", {
 		kind: e,
 		title: t,
-		host: fh(n),
+		host: _h(n),
 		source: r,
 		detail: `${Math.round(i)} ms`,
 		ms: Math.round(i)
 	});
 }
-function wh(e, t, n, r, i) {
-	bh("source_fail", {
+function kh(e, t, n, r, i) {
+	Th("source_fail", {
 		kind: e,
 		title: t,
-		host: fh(n),
+		host: _h(n),
 		source: r,
 		detail: i.slice(0, 200)
 	});
 }
-function Th(e, t, n) {
-	bh("channel_down", {
+function Ah(e, t, n) {
+	Th("channel_down", {
 		kind: e,
 		title: t,
 		detail: `nenhuma das ${n} fonte(s) abriu`
 	});
 }
-function Eh() {
-	Xm && (ah() >= Km && vh(), Xm = null, oh(), bh("play_stop"));
+function jh() {
+	th && (uh() >= Zm && Ch(), th = null, dh(), Th("play_stop"));
 }
-function Dh() {
+function Mh() {
 	let e = navigator.connection, t = e?.type === "wifi" ? "wifi" : e?.type === "ethernet" ? "cabo" : e?.type === "cellular" ? "movel" : e?.type ? "outra" : null, n = window.devicePixelRatio || 1;
 	return {
 		net: t,
@@ -85591,77 +85642,77 @@ function Dh() {
 		lang: navigator.language || ""
 	};
 }
-function Oh(e, t) {
-	if (!Xm) return;
+function Nh(e, t) {
+	if (!th) return;
 	let n = Date.now();
-	t === "seeking" && (ih = n, rh = 0), t === "playing" && ($m = !0), (t === "waiting" || t === "stalled" || t === "seeking") && (th = !0), (t === "playing" || t === "canplay" || t === "seeked" || t === "pause" || t === "emptied") && (th = !1), e.videoHeight > 0 && (nh = `${e.videoHeight}p`);
-	let r = e.paused, i = $m && !r && !th && !e.ended;
-	if (i && !Qm && (Qm = n), !i && Qm && (Zm += n - Qm, Qm = 0), n - ih < 3e3) rh = 0;
-	else if ($m && th && !r) rh ||= n;
-	else if (rh) {
-		let e = n - rh;
-		rh = 0, e >= 500 && !r && bh("stall", {
-			kind: Xm.kind,
-			title: Xm.title,
-			host: Xm.host,
+	t === "seeking" && (lh = n, ch = 0), t === "playing" && (ih = !0), (t === "waiting" || t === "stalled" || t === "seeking") && (oh = !0), (t === "playing" || t === "canplay" || t === "seeked" || t === "pause" || t === "emptied") && (oh = !1), e.videoHeight > 0 && (sh = `${e.videoHeight}p`);
+	let r = e.paused, i = ih && !r && !oh && !e.ended;
+	if (i && !rh && (rh = n), !i && rh && (nh += n - rh, rh = 0), n - lh < 3e3) ch = 0;
+	else if (ih && oh && !r) ch ||= n;
+	else if (ch) {
+		let e = n - ch;
+		ch = 0, e >= 500 && !r && Th("stall", {
+			kind: th.kind,
+			title: th.title,
+			host: th.host,
 			ms: e,
 			detail: `${e} ms`
 		});
 	}
-	$m && r !== eh && (eh = r, vh());
+	ih && r !== ah && (ah = r, Ch());
 }
 // saimo-player/src/utils/modoTela.ts
-var kh = "saimo-modo-tela", Ah = [
+var Ph = "saimo-modo-tela", Fh = [
 	"ajustar",
 	"zoom",
 	"esticar",
 	"16:9",
 	"4:3"
-], jh = {
+], Ih = {
 	ajustar: "Ajustar (imagem inteira)",
 	zoom: "Zoom (sem faixas)",
 	esticar: "Esticar (preencher)",
 	"16:9": "16:9",
 	"4:3": "4:3"
-}, Mh = "saimo-modo-tela-mudou";
-function Nh() {
+}, Lh = "saimo-modo-tela-mudou";
+function Rh() {
 	try {
-		let e = localStorage.getItem(kh);
-		if (e && Ah.includes(e)) return e;
+		let e = localStorage.getItem(Ph);
+		if (e && Fh.includes(e)) return e;
 	} catch {}
 	return "ajustar";
 }
-function Ph(e) {
+function zh(e) {
 	try {
-		localStorage.setItem(kh, e);
+		localStorage.setItem(Ph, e);
 	} catch {}
-	window.dispatchEvent(new Event(Mh));
+	window.dispatchEvent(new Event(Lh));
 }
-function Fh(e) {
-	return Ah[(Ah.indexOf(e) + 1) % Ah.length];
+function Bh(e) {
+	return Fh[(Fh.indexOf(e) + 1) % Fh.length];
 }
-function Ih(e) {
+function Vh(e) {
 	return `tela-${e.replace(":", "x")}`;
 }
 // saimo-player/src/hooks/useModoTela.ts
-function Lh() {
-	let [e, t] = (0, x.useState)(Nh);
+function Hh() {
+	let [e, t] = (0, x.useState)(Rh);
 	return (0, x.useEffect)(() => {
-		let e = () => t(Nh());
-		return window.addEventListener(Mh, e), () => window.removeEventListener(Mh, e);
+		let e = () => t(Rh());
+		return window.addEventListener(Lh, e), () => window.removeEventListener(Lh, e);
 	}, []), e;
 }
 // saimo-player/src/components/BotaoModoTela.tsx
-function Rh({ aoUsar: e }) {
-	let t = Lh(), [n, r] = (0, x.useState)(null);
+function Uh({ aoUsar: e }) {
+	let t = Hh(), [n, r] = (0, x.useState)(null);
 	(0, x.useEffect)(() => {
 		if (!n) return;
 		let e = window.setTimeout(() => r(null), 1600);
 		return () => window.clearTimeout(e);
 	}, [n]);
 	let i = () => {
-		let n = Fh(t);
-		Ph(n), r(jh[n]), e?.();
+		let n = Bh(t);
+		zh(n), r(Ih[n]), e?.();
 	};
 	return /* @__PURE__ */ (0, X.jsxs)(X.Fragment, { children: [/* @__PURE__ */ (0, X.jsx)("button", {
 		className: "control-btn",
@@ -85671,8 +85722,8 @@ function Rh({ aoUsar: e }) {
 		onKeyDown: (e) => {
 			(e.key === "Enter" || e.key === " ") && (e.preventDefault(), i());
 		},
-		title: `Tela: ${jh[t]}`,
-		"aria-label": `Tela: ${jh[t]}`,
+		title: `Tela: ${Ih[t]}`,
+		"aria-label": `Tela: ${Ih[t]}`,
 		"data-focusable": "true",
 		"data-nav-group": "player-controls",
 		children: /* @__PURE__ */ (0, X.jsxs)("svg", {
@@ -85711,31 +85762,31 @@ function Rh({ aoUsar: e }) {
 	})] });
 }
 // saimo-player/src/utils/telaCheia.ts
-var zh = () => document;
-function Bh() {
-	return document.fullscreenElement ?? zh().webkitFullscreenElement ?? null;
+var Wh = () => document;
+function Gh() {
+	return document.fullscreenElement ?? Wh().webkitFullscreenElement ?? null;
 }
-var Vh = ["fullscreenchange", "webkitfullscreenchange"];
-function Hh() {
+var Kh = ["fullscreenchange", "webkitfullscreenchange"];
+function qh() {
 	window.matchMedia("(pointer: coarse)").matches && screen.orientation?.lock?.("landscape").catch(() => {});
 }
-function Uh() {
+function Jh() {
 	try {
 		screen.orientation?.unlock?.();
 	} catch {}
 }
-async function Wh(e, t) {
+async function Yh(e, t) {
 	let n = e;
-	n.requestFullscreen ? (await n.requestFullscreen({ navigationUI: "hide" }), Hh()) : n.webkitRequestFullscreen ? (n.webkitRequestFullscreen(), Hh()) : t?.webkitEnterFullscreen?.();
+	n.requestFullscreen ? (await n.requestFullscreen({ navigationUI: "hide" }), qh()) : n.webkitRequestFullscreen ? (n.webkitRequestFullscreen(), qh()) : t?.webkitEnterFullscreen?.();
 }
-async function Gh() {
-	Uh(), document.fullscreenElement ? await document.exitFullscreen() : zh().webkitFullscreenElement && zh().webkitExitFullscreen?.();
+async function Xh() {
+	Jh(), document.fullscreenElement ? await document.exitFullscreen() : Wh().webkitFullscreenElement && Wh().webkitExitFullscreen?.();
 }
-async function Kh(e, t) {
-	Bh() ? await Gh() : await Wh(e, t);
+async function Zh(e, t) {
+	Gh() ? await Xh() : await Yh(e, t);
 }
 // saimo-player/src/components/LogoCarregando.tsx
-function qh({ src: e, nome: t }) {
+function Qh({ src: e, nome: t }) {
 	let n = e || "/icons/icon-192.png";
 	return /* @__PURE__ */ (0, X.jsxs)("div", {
 		className: "logo-carregando",
@@ -85757,27 +85808,27 @@ function qh({ src: e, nome: t }) {
 	});
 }
 // saimo-player/src/components/VideoPlayer.tsx
-var Jh = "saimo-dica-app-fechada", Yh = /* @__PURE__ */ new Set([
+var $h = "saimo-dica-app-fechada", eg = /* @__PURE__ */ new Set([
 	bp.ErrorDetails.MANIFEST_LOAD_ERROR,
 	bp.ErrorDetails.MANIFEST_LOAD_TIMEOUT,
 	bp.ErrorDetails.MANIFEST_PARSING_ERROR,
 	bp.ErrorDetails.LEVEL_LOAD_ERROR,
 	bp.ErrorDetails.LEVEL_EMPTY_ERROR
 ]);
-function Xh() {
+function tg() {
 	try {
-		let e = Number(localStorage.getItem(Jh) || 0);
+		let e = Number(localStorage.getItem($h) || 0);
 		return Date.now() - e > 6048e5;
 	} catch {
 		return !0;
 	}
 }
-function Zh() {
+function ng() {
 	try {
-		localStorage.setItem(Jh, String(Date.now()));
+		localStorage.setItem($h, String(Date.now()));
 	} catch {}
 }
-var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n, onOpenGuide: r, isMultiScreen: i = !1, onToggleMultiScreen: a, isSplitActive: o = !1, onActivateSplit: s, onCloseSplit: c, forceMuted: l = !1, splitLabel: u, isChannelsPanelOpen: d = !1, onToggleChannelsPanel: f, onNextChannel: p, onPrevChannel: m, onControlsVisibilityChange: h }) {
+var rg = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n, onOpenGuide: r, isMultiScreen: i = !1, onToggleMultiScreen: a, isSplitActive: o = !1, onActivateSplit: s, onCloseSplit: c, forceMuted: l = !1, splitLabel: u, isChannelsPanelOpen: d = !1, onToggleChannelsPanel: f, onNextChannel: p, onPrevChannel: m, onControlsVisibilityChange: h }) {
 	let g = (0, x.useRef)(null), _ = (0, x.useRef)(null), v = (0, x.useRef)(null), y = (0, x.useRef)(null), b = (0, x.useRef)(null), S = (0, x.useRef)(""), w = (0, x.useRef)(null), [T, O] = (0, x.useState)(!0), [A, j] = (0, x.useState)(!1), [M, N] = (0, x.useState)(!1), [P, F] = (0, x.useState)(() => {
 		let e = localStorage.getItem("tv-volume");
 		return e ? parseFloat(e) : 1;
@@ -85795,7 +85846,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 		isConnected: !1,
 		deviceName: null,
 		method: null
-	}), [re, ie] = (0, x.useState)(!1), [ae, oe] = (0, x.useState)(null), [se, ce] = (0, x.useState)(!1), [le, ue] = (0, x.useState)(!1), [de, fe] = (0, x.useState)(!1), [U, pe] = (0, x.useState)(null), [me, he] = (0, x.useState)(!0), [ge, _e] = (0, x.useState)(null), ve = Lh(), [ye, be] = (0, x.useState)([]), [xe, Se] = (0, x.useState)(-1), [Ce, we] = (0, x.useState)(!1), [Te, Ee] = (0, x.useState)([]), [W, De] = (0, x.useState)(-1), [Oe, ke] = (0, x.useState)(!1), G = (0, x.useRef)(null), Ae = (0, x.useRef)(!1), je = (0, x.useRef)(0), [Me, Ne] = (0, x.useState)(() => Im.getModo()), Pe = (0, x.useRef)(Me), [Fe, Ie] = (0, x.useState)({
+	}), [re, ie] = (0, x.useState)(!1), [ae, oe] = (0, x.useState)(null), [se, ce] = (0, x.useState)(!1), [le, ue] = (0, x.useState)(!1), [de, fe] = (0, x.useState)(!1), [U, pe] = (0, x.useState)(null), [me, he] = (0, x.useState)(!0), [ge, _e] = (0, x.useState)(null), ve = Hh(), [ye, be] = (0, x.useState)([]), [xe, Se] = (0, x.useState)(-1), [Ce, we] = (0, x.useState)(!1), [Te, Ee] = (0, x.useState)([]), [W, De] = (0, x.useState)(-1), [Oe, ke] = (0, x.useState)(!1), G = (0, x.useRef)(null), Ae = (0, x.useRef)(!1), je = (0, x.useRef)(0), [Me, Ne] = (0, x.useState)(() => Vm.getModo()), Pe = (0, x.useRef)(Me), [Fe, Ie] = (0, x.useState)({
 		atrasoSegundos: null,
 		naBorda: !0,
 		bordaDisponivel: !1
@@ -85804,17 +85855,17 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 		Pe.current = Me;
 	}, [Me]), (0, x.useEffect)(() => {
 		let e = () => {
-			let e = Im.getModo();
+			let e = Vm.getModo();
 			Ne(e), Pe.current = e, et((e) => e + 1);
 		};
-		return window.addEventListener(Z, e), () => window.removeEventListener(Z, e);
+		return window.addEventListener(Bm, e), () => window.removeEventListener(Bm, e);
 	}, []);
 	let Ue = (0, x.useCallback)(() => {
 		let e = Pe.current, t = e === "off" ? "equilibrado" : e === "equilibrado" ? "agressivo" : "off";
-		Im.setModo(t), Ne(t), Pe.current = t;
+		Vm.setModo(t), Ne(t), Pe.current = t;
 		let n = t === "off" ? "Zero Delay: Desligado" : t === "equilibrado" ? "Zero Delay: Equilibrado ativado" : "Zero Delay: Agressivo (Ultra Ao Vivo)!";
 		He.current && window.clearTimeout(He.current), ze(n), He.current = window.setTimeout(() => ze(null), 2500);
-	}, []), We = (0, x.useMemo)(() => e ? um(e.sources?.length ? e.sources : e.url ? [{ url: e.url }] : []) : [], [e]), Ge = (0, x.useMemo)(() => !e || We.length > 0 || rm() ? !1 : (e.sources?.length ? e.sources : []).some((e) => im(e) || e.url.includes("mais.uol.com.br")), [e, We]), [Ke, qe] = (0, x.useState)(0), Je = (0, x.useMemo)(() => !D() && (e?.sources ?? []).some((e) => e.url.includes("cloudfront-net.lat")), [e]), Ye = (0, x.useMemo)(() => !D() && !!We[Ke]?.source.url.includes("cloudfront-net.lat"), [We, Ke]), [Xe, Ze] = (0, x.useState)(!1), Qe = (0, x.useCallback)(() => {
+	}, []), We = (0, x.useMemo)(() => e ? hm(e.sources?.length ? e.sources : e.url ? [{ url: e.url }] : []) : [], [e]), Ge = (0, x.useMemo)(() => !e || We.length > 0 || cm() ? !1 : (e.sources?.length ? e.sources : []).some((e) => lm(e) || e.url.includes("mais.uol.com.br")), [e, We]), [Ke, qe] = (0, x.useState)(0), Je = (0, x.useMemo)(() => !D() && (e?.sources ?? []).some((e) => e.url.includes("cloudfront-net.lat")), [e]), Ye = (0, x.useMemo)(() => !D() && !!We[Ke]?.source.url.includes("cloudfront-net.lat"), [We, Ke]), [Xe, Ze] = (0, x.useState)(!1), Qe = (0, x.useCallback)(() => {
 		try {
 			navigator.clipboard.writeText("chrome://settings/security"), Ze(!0), window.setTimeout(() => Ze(!1), 3e3);
 		} catch {}
@@ -85832,7 +85883,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			nt(e);
 		};
 		return document.addEventListener("visibilitychange", e), () => document.removeEventListener("visibilitychange", e);
-	}, []), (0, x.useEffect)(() => Pm(() => et((e) => e + 1)), []);
+	}, []), (0, x.useEffect)(() => Rm(() => et((e) => e + 1)), []);
 	let rt = (0, x.useMemo)(() => {
 		let e = /* @__PURE__ */ new Set(), t = [];
 		return We.forEach((n, r) => {
@@ -85851,8 +85902,8 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 		t && (qe(t.indiceTentativa), et((e) => e + 1), ue(!1));
 	}, [rt]);
 	(0, x.useEffect)(() => {
-		qe(0), e || Eh();
-	}, [e?.id]), (0, x.useEffect)(() => () => Eh(), []), (0, x.useEffect)(() => {
+		qe(0), e || jh();
+	}, [e?.id]), (0, x.useEffect)(() => () => jh(), []), (0, x.useEffect)(() => {
 		if (!e || !g.current || tt) return;
 		let t = g.current, n = () => {
 			v.current &&= (v.current.destroy(), null), y.current &&= (y.current.destroy(), null), b.current &&= (b.current.destroy(), null), t.pause(), t.removeAttribute("src"), t.load();
@@ -85866,7 +85917,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			n(), pe(Ge ? "Este canal só abre no aplicativo: o servidor dele exige um acesso que o navegador não consegue fazer." : "Nenhuma fonte disponível para este canal."), fe(!1);
 			return;
 		}
-		if (Em()) {
+		if (jm()) {
 			n(), fe(!1);
 			return;
 		}
@@ -85880,9 +85931,9 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			return;
 		}
 		let { source: a, url: o, viaProxy: s, nativo: c } = r;
-		Ve(s && !D() && !i && Xh());
+		Ve(s && !D() && !i && tg());
 		let l = [...new Set(We.map((e) => e.source.url))], u = l.indexOf(a.url) + 1, d = `${e.id}|${$e}`;
-		Sh("live", e.name, a.url, u, S.current !== d), S.current = d, w.current = {
+		Dh("live", e.name, a.url, u, S.current !== d), S.current = d, w.current = {
 			titulo: e.name,
 			url: a.url,
 			fonte: u,
@@ -85902,15 +85953,15 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			v.current &&= (v.current.destroy(), null), y.current &&= (y.current.destroy(), null), b.current &&= (b.current.destroy(), null), Le.current &&= (Le.current.destroy(), null);
 		};
 		E();
-		let O = !!(Zp(a.url) || Yp(a.url) || bp.isSupported());
-		Le.current = Gm(t, Pe.current, void 0, O);
+		let O = !!(nm(a.url) || em(a.url) || bp.isSupported());
+		Le.current = Xm(t, Pe.current, void 0, O);
 		let k = window.setInterval(() => {
 			Le.current && Ie(Le.current.obterLatencia());
 		}, 1e3), A = (t) => {
 			if (f) return;
-			T(), We[Ke + 1]?.source.url !== a.url && wh("live", e.name, a.url, u, t), s || cm(a.url);
+			T(), We[Ke + 1]?.source.url !== a.url && kh("live", e.name, a.url, u, t), s || pm(a.url);
 			let n = We.findIndex((e, t) => t > Ke && ot(e));
-			n === -1 ? (Th("live", e.name, l.length), Je && t.includes("/lula/") ? pe("Este canal bloqueia o modo túnel VPN (WARP). No 1.1.1.1, mude de \"1.1.1.1 with WARP\" para \"1.1.1.1 (Somente DNS)\".") : pe(Je ? "Este canal só funciona no site com o DNS 1.1.1.1 ativo (as operadoras bloqueiam o servidor no DNS padrão)." : "Erro ao carregar o canal. Tente novamente."), fe(!1)) : (console.warn(`[VideoPlayer] tentativa ${Ke + 1}/${We.length} falhou (${t}), indo para a próxima`), qe(n));
+			n === -1 ? (Ah("live", e.name, l.length), Je && t.includes("/lula/") ? pe("Este canal bloqueia o modo túnel VPN (WARP). No 1.1.1.1, mude de \"1.1.1.1 with WARP\" para \"1.1.1.1 (Somente DNS)\".") : pe(Je ? "Este canal só funciona no site com o DNS 1.1.1.1 ativo (as operadoras bloqueiam o servidor no DNS padrão)." : "Erro ao carregar o canal. Tente novamente."), fe(!1)) : (console.warn(`[VideoPlayer] tentativa ${Ke + 1}/${We.length} falhou (${t}), indo para a próxima`), qe(n));
 		}, M = 25e3, P = (e) => {
 			f || (p && performance.now() - h < M ? (console.warn(`[VideoPlayer] ${e} — o vídeo ainda anda, recuperando sem trocar de fonte`), _?.()) : A(e));
 		};
@@ -85921,7 +85972,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			if (f || !g.current) return;
 			T();
 			let e = g.current;
-			e.volume = I.current, Hm.conectar(e), e.play().catch(() => {
+			e.volume = I.current, qm.conectar(e), e.play().catch(() => {
 				e.muted = !0, j(!0), N(!0), e.play().catch(() => {});
 			});
 		};
@@ -85932,11 +85983,11 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 				t.play();
 			} catch {}
 		};
-		else if (Yp(a.url)) Bm(t, o, a, P, Pe.current).then((e) => {
+		else if (em(a.url)) Gm(t, o, a, P, Pe.current).then((e) => {
 			f ? e.destroy() : (b.current = e, fe(!1), L());
 		}).catch((e) => P(e instanceof Error ? e.message : "dash"));
-		else if (Zp(a.url) && xp.default.isSupported()) {
-			let e = Im.obterConfigMpegts(Pe.current), n = xp.default.createPlayer({
+		else if (nm(a.url) && xp.default.isSupported()) {
+			let e = Vm.obterConfigMpegts(Pe.current), n = xp.default.createPlayer({
 				type: "mpegts",
 				isLive: !0,
 				url: o,
@@ -85954,8 +86005,8 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 		} else if (bp.isSupported()) {
 			let e = new bp({
 				enableWorker: !0,
-				...Im.obterConfigHls(Pe.current),
-				...s ? { fLoader: Cm() } : { loader: fm(o) }
+				...Vm.obterConfigHls(Pe.current),
+				...s ? { fLoader: Om() } : { loader: _m(o) }
 			});
 			e.loadSource(o), e.attachMedia(t), _ = () => {
 				try {
@@ -85978,7 +86029,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 					label: e.name || e.lang || `Faixa ${t + 1}`
 				}))), Se(e.audioTrack));
 			}), e.on(bp.Events.ERROR, (t, n) => {
-				n.fatal && (Yh.has(n.details) ? P(`hls: ${n.details}`) : (je.current++, je.current > 3 ? P(`hls: ${n.details}`) : n.type === bp.ErrorTypes.NETWORK_ERROR ? e.startLoad() : n.type === bp.ErrorTypes.MEDIA_ERROR ? e.recoverMediaError() : P(`hls: ${n.details}`)));
+				n.fatal && (eg.has(n.details) ? P(`hls: ${n.details}`) : (je.current++, je.current > 3 ? P(`hls: ${n.details}`) : n.type === bp.ErrorTypes.NETWORK_ERROR ? e.startLoad() : n.type === bp.ErrorTypes.MEDIA_ERROR ? e.recoverMediaError() : P(`hls: ${n.details}`)));
 			}), e.on(bp.Events.FRAG_LOADING, (t, n) => {
 				if (n.frag?.url && (n.frag.url.includes("/lula/") || n.frag.url.includes("lula.s25-cloudfront-net.lat"))) {
 					try {
@@ -86027,7 +86078,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			});
 		}, o = () => {
 			let e = w.current;
-			e && !e.avisado && (e.avisado = !0, Ch("live", e.titulo, e.url, e.fonte, performance.now() - e.desde)), fe(!1), pe(null), je.current = 0;
+			e && !e.avisado && (e.avisado = !0, Oh("live", e.titulo, e.url, e.fonte, performance.now() - e.desde)), fe(!1), pe(null), je.current = 0;
 		}, s = 0, c = () => {
 			let e = Date.now();
 			e - s < 1e3 || (s = e, pe((e) => e && null), je.current = 0);
@@ -86046,10 +86097,10 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 		};
 	}, [M]), (0, x.useEffect)(() => {
 		let e = () => {
-			let e = !!Bh();
-			z(e), e || Uh();
+			let e = !!Gh();
+			z(e), e || Jh();
 		};
-		return Vh.forEach((t) => document.addEventListener(t, e)), () => Vh.forEach((t) => document.removeEventListener(t, e));
+		return Kh.forEach((t) => document.addEventListener(t, e)), () => Kh.forEach((t) => document.removeEventListener(t, e));
 	}, []), (0, x.useEffect)(() => {
 		let e = g.current;
 		if (!e) return;
@@ -86072,10 +86123,10 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			e.removeEventListener("loadedmetadata", t), e.removeEventListener("resize", t), clearInterval(n);
 		};
 	}, [e]), (0, x.useEffect)(() => {
-		let e = qp.onStateChange((e) => {
+		let e = Qp.onStateChange((e) => {
 			ne(e);
 		});
-		return ne(qp.getState()), e;
+		return ne(Qp.getState()), e;
 	}, []);
 	let ut = (0, x.useCallback)(() => {
 		g.current?.play().catch(() => {});
@@ -86092,7 +86143,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 	}, [l]), ft = (0, x.useCallback)(async () => {
 		let e = _.current;
 		if (e) try {
-			await Kh(e, g.current);
+			await Zh(e, g.current);
 		} catch (e) {
 			console.error("Fullscreen error:", e);
 		}
@@ -86104,17 +86155,17 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			console.error("PiP error:", e);
 		}
 	}, []), mt = (0, x.useCallback)(async () => {
-		H.isConnected ? (qp.stopCasting(), oe("Transmissão encerrada"), setTimeout(() => oe(null), 3e3)) : ie(!0);
+		H.isConnected ? (Qp.stopCasting(), oe("Transmissão encerrada"), setTimeout(() => oe(null), 3e3)) : ie(!0);
 	}, [H.isConnected]), ht = (0, x.useCallback)(async (t) => {
 		if (!e) return;
 		if (t === "openExternal") {
 			ce(!0);
 			return;
 		}
-		let n = await qp.cast(t, e.url, e.name, g.current || void 0, e.logo);
+		let n = await Qp.cast(t, e.url, e.name, g.current || void 0, e.logo);
 		oe(n.message), setTimeout(() => oe(null), 4e3), (n.success || t === "copyLink" || t === "share") && ie(!1);
 	}, [e]), gt = (0, x.useCallback)((e) => {
-		qp.openInExternalPlayer(e), oe("Abrindo player externo..."), setTimeout(() => oe(null), 3e3), ce(!1), ie(!1);
+		Qp.openInExternalPlayer(e), oe("Abrindo player externo..."), setTimeout(() => oe(null), 3e3), ce(!1), ie(!1);
 	}, []), _t = (0, x.useCallback)((e) => {
 		let t = parseFloat(e.target.value);
 		F(t), t > 0 && j(!1);
@@ -86182,7 +86233,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 				})
 			]
 		}), e ? /* @__PURE__ */ (0, X.jsxs)(X.Fragment, { children: [
-			/* @__PURE__ */ (0, X.jsx)(Kp, {
+			/* @__PURE__ */ (0, X.jsx)(Zp, {
 				channel: e,
 				isVisible: me,
 				onOpenGuide: r
@@ -86190,7 +86241,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			/* @__PURE__ */ (0, X.jsx)("video", {
 				ref: g,
 				"data-monitor": "1",
-				className: `video-element ${Ih(ve)} `,
+				className: `video-element ${Vh(ve)} `,
 				playsInline: !0,
 				onClick: bt,
 				onDoubleClick: xt
@@ -86212,7 +86263,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			de && /* @__PURE__ */ (0, X.jsxs)("div", {
 				className: "loading-overlay",
 				children: [
-					/* @__PURE__ */ (0, X.jsx)(qh, {
+					/* @__PURE__ */ (0, X.jsx)(Qh, {
 						src: e.logo,
 						nome: e.name
 					}),
@@ -86354,7 +86405,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 							})]
 						})]
 					}),
-					!rm() && /* @__PURE__ */ (0, X.jsxs)("div", {
+					!cm() && /* @__PURE__ */ (0, X.jsxs)("div", {
 						className: "aviso-app",
 						children: [/* @__PURE__ */ (0, X.jsxs)("div", { children: [/* @__PURE__ */ (0, X.jsx)("strong", { children: "No aplicativo, este canal pode abrir normalmente." }), /* @__PURE__ */ (0, X.jsx)("span", { children: "O Saimo TV para Windows, Mac, Android e TV Box fala direto com o servidor do canal, sem os bloqueios que existem aqui dentro do navegador." })] }), /* @__PURE__ */ (0, X.jsx)("a", {
 							href: C("/app"),
@@ -86430,7 +86481,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 								"aria-hidden": "true"
 							})]
 						}),
-						/* @__PURE__ */ (0, X.jsx)(Rh, { aoUsar: yt }),
+						/* @__PURE__ */ (0, X.jsx)(Uh, { aoUsar: yt }),
 						m && /* @__PURE__ */ (0, X.jsx)("button", {
 							className: "control-btn",
 							onClick: () => {
@@ -86791,7 +86842,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 						type: "button",
 						"aria-label": "Fechar aviso",
 						onClick: () => {
-							Zh(), Ve(!1);
+							ng(), Ve(!1);
 						},
 						children: /* @__PURE__ */ (0, X.jsx)("svg", {
 							viewBox: "0 0 24 24",
@@ -86828,7 +86879,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 					}),
 					/* @__PURE__ */ (0, X.jsxs)("span", { children: ["Transmitindo para ", H.deviceName] }),
 					/* @__PURE__ */ (0, X.jsx)("button", {
-						onClick: () => qp.stopCasting(),
+						onClick: () => Qp.stopCasting(),
 						children: "Parar"
 					})
 				]
@@ -86976,7 +87027,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 						/* @__PURE__ */ (0, X.jsx)("p", { children: "Escolha um player para abrir o stream" }),
 						/* @__PURE__ */ (0, X.jsxs)("div", {
 							className: "cast-options external-players",
-							children: [qp.getExternalPlayerLinks(e.url).map((e) => /* @__PURE__ */ (0, X.jsxs)("button", {
+							children: [Qp.getExternalPlayerLinks(e.url).map((e) => /* @__PURE__ */ (0, X.jsxs)("button", {
 								className: "cast-option",
 								onClick: () => gt(e.url),
 								children: [
@@ -87027,7 +87078,7 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 						] }),
 						/* @__PURE__ */ (0, X.jsx)("div", {
 							className: "cast-options",
-							children: qp.getAvailableMethods(e.url).map((e) => /* @__PURE__ */ (0, X.jsxs)("button", {
+							children: Qp.getAvailableMethods(e.url).map((e) => /* @__PURE__ */ (0, X.jsxs)("button", {
 								className: "cast-option",
 								onClick: () => ht(e.method),
 								children: [
@@ -87166,21 +87217,21 @@ var Qh = (0, x.memo)(function({ channel: e, isTheaterMode: t, onToggleTheater: n
 			})
 		})]
 	});
-}), $h = 0, eg = !1;
-function tg() {
-	$h += 1, eg || (eg = !0, setTimeout(() => {
-		let e = $h;
-		$h = 0, eg = !1, e > 0 && window.history.go(-e);
+}), ig = 0, ag = !1;
+function og() {
+	ig += 1, ag || (ag = !0, setTimeout(() => {
+		let e = ig;
+		ig = 0, ag = !1, e > 0 && window.history.go(-e);
 	}, 0));
 }
-var ng = 1;
-function rg(e, t) {
+var sg = 1;
+function cg(e, t) {
 	let n = (0, x.useRef)(t);
 	(0, x.useEffect)(() => {
 		n.current = t;
 	}), (0, x.useEffect)(() => {
 		if (!e) return;
-		let t = ng++, r = window.history.state ?? {};
+		let t = sg++, r = window.history.state ?? {};
 		window.history.pushState({
 			...r,
 			saimoCamada: t
@@ -87190,76 +87241,76 @@ function rg(e, t) {
 			(!e || e.saimoCamada === void 0 || e.saimoCamada < t) && (i = !0, n.current());
 		};
 		return window.addEventListener("popstate", a), () => {
-			window.removeEventListener("popstate", a), i || tg();
+			window.removeEventListener("popstate", a), i || og();
 		};
 	}, [e]);
 }
 // saimo-player/src/components/ProgramGuide.tsx
-var ig = 6e4, ag = 30 * ig, og = 60 * ig, sg = og, cg = 25 * og, lg = 4, ug = 60, dg = {
+var lg = 6e4, ug = 30 * lg, dg = 60 * lg, fg = dg, pg = 25 * dg, mg = 4, hg = 60, gg = {
 	canal: 208,
 	linha: 64,
 	regua: 48,
 	ppm: 4
-}, fg = {
+}, _g = {
 	canal: 104,
 	linha: 60,
 	regua: 46,
 	ppm: 3
 };
-function pg() {
-	return window.innerWidth <= 640 ? fg : dg;
+function vg() {
+	return window.innerWidth <= 640 ? _g : gg;
 }
-var mg = new Intl.DateTimeFormat("pt-BR", {
+var yg = new Intl.DateTimeFormat("pt-BR", {
 	hour: "2-digit",
 	minute: "2-digit"
-}), hg = new Intl.DateTimeFormat("pt-BR", {
+}), bg = new Intl.DateTimeFormat("pt-BR", {
 	weekday: "short",
 	day: "2-digit",
 	month: "2-digit"
 });
-function gg(e) {
-	return mg.format(e);
+function xg(e) {
+	return yg.format(e);
 }
-function _g(e) {
+function Sg(e) {
 	let t = new Date(e);
 	return t.setHours(0, 0, 0, 0), t.getTime();
 }
-function vg(e, t) {
-	let n = Math.round((_g(e) - _g(t)) / (24 * og));
-	return n === 0 ? "Hoje" : n === 1 ? "Amanhã" : n === -1 ? "Ontem" : hg.format(e);
+function Cg(e, t) {
+	let n = Math.round((Sg(e) - Sg(t)) / (24 * dg));
+	return n === 0 ? "Hoje" : n === 1 ? "Amanhã" : n === -1 ? "Ontem" : bg.format(e);
 }
-function yg(e) {
-	let t = Math.round((e.endTime.getTime() - e.startTime.getTime()) / ig);
+function wg(e) {
+	let t = Math.round((e.endTime.getTime() - e.startTime.getTime()) / lg);
 	if (t < 60) return `${t} min`;
 	let n = Math.floor(t / 60), r = t % 60;
 	return r ? `${n}h${String(r).padStart(2, "0")}` : `${n}h`;
 }
-function bg(e) {
+function Tg(e) {
 	let t = e.episodeInfo;
 	return t && [t.season === void 0 ? "" : `T${t.season}`, t.episode === void 0 ? "" : `E${t.episode}`].filter(Boolean).join(" ") || null;
 }
-function xg(e, t) {
+function Eg(e, t) {
 	return e.r0 === t.r0 && e.r1 === t.r1 && e.m0 === t.m0 && e.m1 === t.m1;
 }
-function Sg(e, t, n) {
-	let { scrollTop: r, scrollLeft: i, clientHeight: a, clientWidth: o } = e, s = Math.floor(r / t.linha), c = Math.ceil((r + a) / t.linha), l = Math.max(0, Math.floor(s / lg) * lg - lg), u = Math.min(n, Math.ceil(c / lg) * lg + lg), d = i / t.ppm, f = (i + o - t.canal) / t.ppm;
+function Dg(e, t, n) {
+	let { scrollTop: r, scrollLeft: i, clientHeight: a, clientWidth: o } = e, s = Math.floor(r / t.linha), c = Math.ceil((r + a) / t.linha), l = Math.max(0, Math.floor(s / mg) * mg - mg), u = Math.min(n, Math.ceil(c / mg) * mg + mg), d = i / t.ppm, f = (i + o - t.canal) / t.ppm;
 	return {
 		r0: l,
 		r1: u,
-		m0: Math.max(0, Math.floor(d / ug) * ug - ug),
-		m1: Math.ceil(f / ug) * ug + ug
+		m0: Math.max(0, Math.floor(d / hg) * hg - hg),
+		m1: Math.ceil(f / hg) * hg + hg
 	};
 }
-var Cg = /* @__PURE__ */ new Set();
-function wg(e) {
+var Og = /* @__PURE__ */ new Set();
+function kg(e) {
 	return e.split(/\s+/).filter(Boolean).map((e) => e[0]).join("").slice(0, 2).toUpperCase();
 }
-var Tg = (0, x.memo)(function({ canal: e }) {
-	let [t, n] = (0, x.useState)(() => !e.logo || Cg.has(e.logo));
+var Ag = (0, x.memo)(function({ canal: e }) {
+	let [t, n] = (0, x.useState)(() => !e.logo || Og.has(e.logo));
 	return t || !e.logo ? /* @__PURE__ */ (0, X.jsx)("span", {
 		className: "eg-logo eg-logo-iniciais",
 		"aria-hidden": "true",
-		children: wg(e.name)
+		children: kg(e.name)
 	}) : /* @__PURE__ */ (0, X.jsx)("img", {
 		className: "eg-logo",
 		src: e.logo,
@@ -87267,10 +87318,10 @@ var Tg = (0, x.memo)(function({ canal: e }) {
 		loading: "lazy",
 		decoding: "async",
 		onError: () => {
-			e.logo && Cg.add(e.logo), n(!0);
+			e.logo && Og.add(e.logo), n(!0);
 		}
 	});
-}), Eg = (0, x.memo)(function({ canal: e, numero: t, topo: n, ativo: r, onEscolher: i }) {
+}), jg = (0, x.memo)(function({ canal: e, numero: t, topo: n, ativo: r, onEscolher: i }) {
 	return /* @__PURE__ */ (0, X.jsxs)("button", {
 		type: "button",
 		className: `eg-canal${r ? " ativo" : ""}`,
@@ -87284,7 +87335,7 @@ var Tg = (0, x.memo)(function({ canal: e }) {
 				className: "eg-canal-num",
 				children: String(t).padStart(2, "0")
 			}),
-			/* @__PURE__ */ (0, X.jsx)(Tg, { canal: e }),
+			/* @__PURE__ */ (0, X.jsx)(Ag, { canal: e }),
 			/* @__PURE__ */ (0, X.jsx)("span", {
 				className: "eg-canal-nome",
 				children: e.name
@@ -87295,9 +87346,9 @@ var Tg = (0, x.memo)(function({ canal: e }) {
 			})
 		]
 	});
-}), Dg = (0, x.memo)(function({ canal: e, programas: t, topo: n, inicio: r, fim: i, de: a, ate: o, ppm: s, agora: c, pronto: l, selecionado: u, onAbrir: d }) {
-	let f = (e) => (e - r) / ig * s, p = [];
-	if (t.length > 0 && t[t.length - 1].endTime.getTime() > r && t[0].startTime.getTime() < i) for (let n = Vp(t, a); n < t.length; n++) {
+}), Mg = (0, x.memo)(function({ canal: e, programas: t, topo: n, inicio: r, fim: i, de: a, ate: o, ppm: s, agora: c, pronto: l, selecionado: u, onAbrir: d }) {
+	let f = (e) => (e - r) / lg * s, p = [];
+	if (t.length > 0 && t[t.length - 1].endTime.getTime() > r && t[0].startTime.getTime() < i) for (let n = Kp(t, a); n < t.length; n++) {
 		let a = t[n], s = a.startTime.getTime(), l = a.endTime.getTime();
 		if (s >= o) break;
 		let m = f(Math.max(s, r)), h = f(Math.min(l, i)) - m - 2;
@@ -87313,7 +87364,7 @@ var Tg = (0, x.memo)(function({ canal: e }) {
 			onClick: () => d(e, a),
 			"data-focusable": "true",
 			"data-focus-key": `program-${a.id}`,
-			"aria-label": `${a.title}, ${gg(s)} às ${gg(l)}${g ? ", no ar agora" : ""}`,
+			"aria-label": `${a.title}, ${xg(s)} às ${xg(l)}${g ? ", no ar agora" : ""}`,
 			children: [g && /* @__PURE__ */ (0, X.jsx)("span", {
 				className: "eg-prog-progresso",
 				style: { width: `${v}%` }
@@ -87330,9 +87381,9 @@ var Tg = (0, x.memo)(function({ canal: e }) {
 					}), /* @__PURE__ */ (0, X.jsxs)("span", {
 						className: "eg-prog-intervalo",
 						children: [
-							gg(s),
+							xg(s),
 							" – ",
-							gg(l)
+							xg(l)
 						]
 					})]
 				})]
@@ -87351,8 +87402,8 @@ var Tg = (0, x.memo)(function({ canal: e }) {
 		})
 	});
 });
-function Og({ canal: e, programa: t, agora: n, onAssistir: r, onFechar: i }) {
-	let [a, o] = (0, x.useState)(!1), s = t.startTime.getTime(), c = t.endTime.getTime(), l = s <= n && c > n, u = c <= n, d = bg(t), f = (0, x.useRef)(null);
+function Ng({ canal: e, programa: t, agora: n, onAssistir: r, onFechar: i }) {
+	let [a, o] = (0, x.useState)(!1), s = t.startTime.getTime(), c = t.endTime.getTime(), l = s <= n && c > n, u = c <= n, d = Tg(t), f = (0, x.useRef)(null);
 	return (0, x.useEffect)(() => {
 		f.current?.focus({ preventScroll: !0 });
 	}, []), /* @__PURE__ */ (0, X.jsxs)("div", {
@@ -87372,7 +87423,7 @@ function Og({ canal: e, programa: t, agora: n, onAssistir: r, onFechar: i }) {
 				/* @__PURE__ */ (0, X.jsxs)("div", {
 					className: "eg-detalhes-canal",
 					children: [
-						/* @__PURE__ */ (0, X.jsx)(Tg, { canal: e }),
+						/* @__PURE__ */ (0, X.jsx)(Ag, { canal: e }),
 						/* @__PURE__ */ (0, X.jsx)("span", { children: e.name }),
 						/* @__PURE__ */ (0, X.jsx)("button", {
 							type: "button",
@@ -87403,17 +87454,17 @@ function Og({ canal: e, programa: t, agora: n, onAssistir: r, onFechar: i }) {
 							children: "Encerrado"
 						}),
 						/* @__PURE__ */ (0, X.jsxs)("span", { children: [
-							vg(s, n),
+							Cg(s, n),
 							", ",
-							gg(s),
+							xg(s),
 							" – ",
-							gg(c)
+							xg(c)
 						] }),
 						/* @__PURE__ */ (0, X.jsx)("span", {
 							className: "eg-sep",
 							"aria-hidden": "true"
 						}),
-						/* @__PURE__ */ (0, X.jsx)("span", { children: yg(t) })
+						/* @__PURE__ */ (0, X.jsx)("span", { children: wg(t) })
 					]
 				}),
 				l && /* @__PURE__ */ (0, X.jsx)("div", {
@@ -87458,24 +87509,24 @@ function Og({ canal: e, programa: t, agora: n, onAssistir: r, onFechar: i }) {
 		})]
 	});
 }
-var kg = (0, x.memo)(function(e) {
-	return rg(e.isOpen, e.onClose), e.isOpen ? /* @__PURE__ */ (0, X.jsx)(Ag, { ...e }) : null;
+var Pg = (0, x.memo)(function(e) {
+	return cg(e.isOpen, e.onClose), e.isOpen ? /* @__PURE__ */ (0, X.jsx)(Fg, { ...e }) : null;
 });
-function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) {
-	let [i, a] = (0, x.useState)(pg), [o, s] = (0, x.useState)(() => Date.now()), [c] = (0, x.useState)(() => Math.floor((Date.now() - sg) / ag) * ag), l = c + cg, [, u] = (0, x.useState)(0), [d, f] = (0, x.useState)(Fp), [p, m] = (0, x.useState)(""), [h, g] = (0, x.useState)(null), [_, v] = (0, x.useState)({
+function Fg({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) {
+	let [i, a] = (0, x.useState)(vg), [o, s] = (0, x.useState)(() => Date.now()), [c] = (0, x.useState)(() => Math.floor((Date.now() - fg) / ug) * ug), l = c + pg, [, u] = (0, x.useState)(0), [d, f] = (0, x.useState)(Bp), [p, m] = (0, x.useState)(""), [h, g] = (0, x.useState)(null), [_, v] = (0, x.useState)({
 		r0: 0,
 		r1: 20,
 		m0: 0,
 		m1: 240
-	}), y = (0, x.useRef)(null), b = (0, x.useRef)(0), S = (0, x.useRef)(!1), C = cg / ig * i.ppm, w = (0, x.useMemo)(() => {
+	}), y = (0, x.useRef)(null), b = (0, x.useRef)(0), S = (0, x.useRef)(!1), C = pg / lg * i.ppm, w = (0, x.useMemo)(() => {
 		let t = wp(p), n = e.map((e, t) => ({
 			canal: e,
 			numero: t + 1
 		}));
 		return t ? n.filter(({ canal: e }) => wp(e.name).includes(t)) : n;
 	}, [e, p]);
-	(0, x.useEffect)(() => (Lp(), Pp(() => {
-		u((e) => e + 1), f(Fp());
+	(0, x.useEffect)(() => (Hp(), zp(() => {
+		u((e) => e + 1), f(Bp());
 	})), []), (0, x.useEffect)(() => {
 		let e = window.setInterval(() => s(Date.now()), 3e4);
 		return () => window.clearInterval(e);
@@ -87483,11 +87534,11 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 	let T = (0, x.useCallback)(() => {
 		let e = y.current;
 		if (!e) return;
-		let t = Sg(e, i, w.length);
-		v((e) => xg(e, t) ? e : t);
+		let t = Dg(e, i, w.length);
+		v((e) => Eg(e, t) ? e : t);
 	}, [i, w.length]);
 	(0, x.useEffect)(() => {
-		let e = () => a(pg());
+		let e = () => a(vg());
 		window.addEventListener("resize", e);
 		let t = y.current, n = t ? new ResizeObserver(() => T()) : null;
 		return t && n?.observe(t), () => {
@@ -87497,7 +87548,7 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 	let E = (0, x.useCallback)((e) => {
 		let t = y.current;
 		if (!t) return;
-		let n = (Date.now() - c) / ig * i.ppm - Math.min(30 * i.ppm, (t.clientWidth - i.canal) / 4);
+		let n = (Date.now() - c) / lg * i.ppm - Math.min(30 * i.ppm, (t.clientWidth - i.canal) / 4);
 		t.scrollTo({
 			left: Math.max(0, n),
 			behavior: e ? "smooth" : "auto"
@@ -87535,7 +87586,7 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 	}, []), A = (0, x.useCallback)(() => {
 		g(null), y.current?.focus({ preventScroll: !0 });
 	}, []);
-	rg(h !== null, A), (0, x.useEffect)(() => {
+	cg(h !== null, A), (0, x.useEffect)(() => {
 		let e = (e) => {
 			e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), h ? A() : r());
 		};
@@ -87549,7 +87600,7 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 		(e.target.tagName === "INPUT" || e.key !== "g" && e.key !== "G") && e.stopPropagation();
 	}, []), M = (0, x.useMemo)(() => {
 		let e = [];
-		for (let t = c; t < l; t += ag) {
+		for (let t = c; t < l; t += ug) {
 			let n = new Date(t);
 			e.push({
 				ms: t,
@@ -87558,7 +87609,7 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 			});
 		}
 		return e;
-	}, [c, l]), N = (o - c) / ig * i.ppm, P = o >= c && o < l, F = c + _.m0 * ig, I = c + _.m1 * ig, ee = vg(c + (_.m0 + ug) * ig, o), L = w.slice(_.r0, _.r1), R = {
+	}, [c, l]), N = (o - c) / lg * i.ppm, P = o >= c && o < l, F = c + _.m0 * lg, I = c + _.m1 * lg, ee = Cg(c + (_.m0 + hg) * lg, o), L = w.slice(_.r0, _.r1), R = {
 		"--eg-canal": `${i.canal}px`,
 		"--eg-linha": `${i.linha}px`,
 		"--eg-regua": `${i.regua}px`,
@@ -87593,7 +87644,7 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 								}), /* @__PURE__ */ (0, X.jsx)("path", { d: "M3 9h18M8 4v16" })]
 							}), /* @__PURE__ */ (0, X.jsxs)("div", { children: [/* @__PURE__ */ (0, X.jsx)("h2", { children: "Guia de programação" }), /* @__PURE__ */ (0, X.jsx)("p", {
 								className: "eg-subtitulo",
-								children: d ? `${vg(o, o)}, ${gg(o)}` : "Carregando a programação…"
+								children: d ? `${Cg(o, o)}, ${xg(o)}` : "Carregando a programação…"
 							})] })]
 						}),
 						/* @__PURE__ */ (0, X.jsxs)("label", {
@@ -87684,12 +87735,12 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 									style: { width: C },
 									children: [M.map(({ ms: e, meiaNoite: t, cheia: n }) => /* @__PURE__ */ (0, X.jsx)("span", {
 										className: `eg-marca${n ? " cheia" : ""}${t ? " dia" : ""}`,
-										style: { left: (e - c) / ig * i.ppm },
-										children: t ? vg(e, o) : gg(e)
+										style: { left: (e - c) / lg * i.ppm },
+										children: t ? Cg(e, o) : xg(e)
 									}, e)), P && /* @__PURE__ */ (0, X.jsx)("span", {
 										className: "eg-agora-rotulo",
 										style: { left: N },
-										children: gg(o)
+										children: xg(o)
 									})]
 								})]
 							}),
@@ -87698,7 +87749,7 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 								children: [/* @__PURE__ */ (0, X.jsx)("div", {
 									className: "eg-canais",
 									style: { height: w.length * i.linha },
-									children: L.map(({ canal: e, numero: n }, r) => /* @__PURE__ */ (0, X.jsx)(Eg, {
+									children: L.map(({ canal: e, numero: n }, r) => /* @__PURE__ */ (0, X.jsx)(jg, {
 										canal: e,
 										numero: n,
 										topo: (_.r0 + r) * i.linha,
@@ -87711,9 +87762,9 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 										width: C,
 										height: w.length * i.linha
 									},
-									children: [L.map(({ canal: e }, t) => /* @__PURE__ */ (0, X.jsx)(Dg, {
+									children: [L.map(({ canal: e }, t) => /* @__PURE__ */ (0, X.jsx)(Mg, {
 										canal: e,
-										programas: Rp(e.id).programs,
+										programas: Up(e.id).programs,
 										topo: (_.r0 + t) * i.linha,
 										inicio: c,
 										fim: l,
@@ -87741,7 +87792,7 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 						]
 					})
 				}),
-				h && /* @__PURE__ */ (0, X.jsx)(Og, {
+				h && /* @__PURE__ */ (0, X.jsx)(Ng, {
 					canal: h.canal,
 					programa: h.programa,
 					agora: o,
@@ -87753,12 +87804,12 @@ function Ag({ channels: e, currentChannel: t, onSelectChannel: n, onClose: r }) 
 	});
 }
 // saimo-player/main.tsx
-function jg() {
+function Ig() {
 	let [e, t] = (0, x.useState)(null), [n, r] = (0, x.useState)([]), [i, a] = (0, x.useState)(!1), [o, s] = (0, x.useState)(!1), c = (0, x.useCallback)(() => {
 		s(!1), a(!1), t(null);
 	}, []), l = (0, x.useCallback)(({ channel: e, channels: n }) => {
 		let i = Array.isArray(n) ? n : [e];
-		r(i), t(e), s(!1), a(!0), Np(i);
+		r(i), t(e), s(!1), a(!0), Rp(i);
 	}, []);
 	(0, x.useEffect)(() => {
 		let e = {
@@ -87779,7 +87830,7 @@ function jg() {
 		role: "dialog",
 		"aria-label": "Player ao vivo KamuflaTV",
 		children: [
-			/* @__PURE__ */ (0, X.jsx)(Qh, {
+			/* @__PURE__ */ (0, X.jsx)(rg, {
 				channel: e,
 				channelNumber: Math.max(0, u) + 1,
 				isTheaterMode: !1,
@@ -87795,7 +87846,7 @@ function jg() {
 				onClick: c,
 				children: "×"
 			}),
-			/* @__PURE__ */ (0, X.jsx)(kg, {
+			/* @__PURE__ */ (0, X.jsx)(Pg, {
 				channels: n,
 				currentChannel: e,
 				isOpen: o,
@@ -87805,5 +87856,5 @@ function jg() {
 		]
 	});
 }
-var Mg = document.getElementById("saimoPlayerRoot");
-Mg && (0, S.createRoot)(Mg).render(/* @__PURE__ */ (0, X.jsx)(jg, {}));
+var Lg = document.getElementById("saimoPlayerRoot");
+Lg && (0, S.createRoot)(Lg).render(/* @__PURE__ */ (0, X.jsx)(Ig, {}));
