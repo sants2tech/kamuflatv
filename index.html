@@ -4057,8 +4057,16 @@ function ktvBuildMediaUrl(value,bases){
   const n=Number(v.slice(0,p));if(!Number.isInteger(n)||!bases[n])return '';
   const rest=v.slice(p+1);return bases[n]+rest+(rest.includes('.')?'':'.mp4');
 }
+function ktvGetVodMeta(item){
+  const raw=item&&item._saimoMeta&&typeof item._saimoMeta==='object'?item._saimoMeta:{};
+  const title=String(raw.title||itemName(item)||item&&item.name||'').trim();
+  const letter=String(raw.letter||ktvLetter(title)||'#').trim().toUpperCase();
+  return {title,letter:/^[A-Z]$/.test(letter)?letter:'#',year:String(raw.year||item&&item.year||''),type:raw.type||(item&&item.series_id?'series':'movie')};
+}
 async function ktvMovieSources(meta){
-  const idx=await ktvVodIndex(),letter=meta.letter==='#'?'%23':encodeURIComponent(meta.letter);
+  meta=meta&&typeof meta==='object'?meta:{};
+  if(!meta.title)throw new Error('Não foi possível identificar este filme no catálogo. Atualize as listas e tente novamente.');
+  const idx=await ktvVodIndex(),letter=meta.letter==='#'?'%23':encodeURIComponent(meta.letter||ktvLetter(meta.title));
   const text=await ktvText(ktvVodBase+'filmes-'+letter+'.txt'),target=ktvNorm(meta.title),sources=[];
   for(const line of text.split(/\r?\n/)){const p=line.split('\t');if(ktvNorm(p[0])!==target)continue;
     for(const field of p.slice(1)){const k=field.indexOf('=');if(k<1)continue;const version=field.slice(0,k).trim().toLowerCase();for(const raw of field.slice(k+1).split(',')){const url=ktvBuildMediaUrl(raw,idx.bases);if(url)sources.push({url,label:(version==='dub'?'Dublado':version==='leg'?'Legendado':'Fonte')+' · '+(sources.length+1)});}}
@@ -4068,7 +4076,9 @@ async function ktvMovieSources(meta){
   return sources;
 }
 async function ktvSeriesEpisodes(meta){
-  const idx=await ktvVodIndex(),letter=meta.letter==='#'?'%23':encodeURIComponent(meta.letter);
+  meta=meta&&typeof meta==='object'?meta:{};
+  if(!meta.title)throw new Error('Não foi possível identificar esta série no catálogo. Atualize as listas e tente novamente.');
+  const idx=await ktvVodIndex(),letter=meta.letter==='#'?'%23':encodeURIComponent(meta.letter||ktvLetter(meta.title));
   const list=await ktvText(ktvVodBase+'series-'+letter+'.txt');let row=null;
   for(const line of list.split(/\r?\n/)){const p=line.split('\t');if(p.length<4)continue;if(ktvNorm(p[0])===ktvNorm(meta.title)&&(!meta.year||p[1]===meta.year)){row={title:p[0],year:p[1]||'',part:p[2]};break;}}
   if(!row)throw new Error('Série não encontrada no catálogo de episódios.');
@@ -4198,7 +4208,7 @@ playStremio=async function(type,id,title,item,view){
       if(view==='canais'||type==='tv')sources=(item._saimoSources||[]).map(s=>typeof s==='string'?{url:s,label:'Saimo'}:{url:s.url,label:s.label||'Saimo'}).filter(s=>s.url);
       else if(item._saimoEpisodeSources&&item._saimoEpisodeSources[id])sources=item._saimoEpisodeSources[id].map((url,i)=>({url,label:'Saimo · Fonte '+(i+1)}));
       else if(view==='series'&&/^https?:\/\//i.test(String(id)))sources=[{url:String(id),label:'Episódio'}];
-      else if(view==='filmes')sources=await ktvMovieSources(item._saimoMeta);
+      else if(view==='filmes')sources=await ktvMovieSources(ktvGetVodMeta(item));
       if(!sources.length)throw new Error('Nenhuma fonte disponível para este conteúdo.');
       pendingPlaySources={list:sources,index:0,ref:null};
       play(sources[0].url,title,type==='tv',item,view);return;
@@ -4228,7 +4238,7 @@ openItem=async function(item,view){
   if(itemCategoryBlocked(item,view)&&!promptParental(item,view))return;
   if(view==='filmes'){showContentDetailModal(item,view,item.plot||'Sinopse não disponível para este conteúdo.',item.genre||'',item.rating||'HD',item.year||'',null);return;}
   try{
-    const result=await ktvSeriesEpisodes(item._saimoMeta);
+    const result=await ktvSeriesEpisodes(ktvGetVodMeta(item));
     item._saimoEpisodeSources=result.episodeSources;
     showContentDetailModal(item,view,item.plot||'Sinopse não disponível para este conteúdo.',item.genre||'',item.rating||'HD',item.year||'',{episodes:result.episodes});
   }catch(e){window.alert(e.message||'Não foi possível carregar os episódios.');}
