@@ -1990,7 +1990,7 @@ const STREMIO_TYPE = {canais:'tv', filmes:'movie', series:'series'};
 let stremioManifestPromise = null, stremioPlayToken = 0;
 
 async function stremioGet(base, path){
-  const url = base + path;
+  const url = String(base||'').replace(/\\/+$/,'') + '/' + String(path||'').replace(/^\\/+/, '');
   try{ const r = await fetchWithTimeout(url, 12000); if(r.ok) return await r.json(); }catch(_){}
   return firstSuccessful(PROXIES.slice(1).map(async p => {
     const r = await fetchWithTimeout(p.wrap(url), 15000);
@@ -3201,7 +3201,9 @@ function play(url, title, isLive, item, view, resumeFromSaved){
     hlsPlayer.on(Hls.Events.ERROR, (_, data) => {
       if(!data || !data.fatal || state.player !== hlsPlayer) return;
       console.warn('[HLS] Erro fatal; tentando recuperar:', data.type, data.details);
-      if(data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRecoveries < 6){
+      if(data.details===Hls.ErrorDetails.FRAG_PARSING_ERROR || data.details===Hls.ErrorDetails.BUFFER_ADD_CODEC_ERROR || data.details===Hls.ErrorDetails.FRAG_DECRYPT_ERROR){
+        if(!tryNextPlayerSource(data.details))console.error('[HLS] Segmento incompatível ou inválido; não há outra fonte.',data.details);
+      } else if(data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRecoveries < 6){
         networkRecoveries++;
         setTimeout(() => { if(state.player === hlsPlayer) hlsPlayer.startLoad(-1); }, 800 * networkRecoveries);
       } else if(data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 4){
