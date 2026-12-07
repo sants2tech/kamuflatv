@@ -8,13 +8,13 @@ export interface TabelasGuia {
   pluto: string;
 }
 export const TABELAS_VAZIAS: TabelasGuia = { meuguia:{}, guiadetv:{}, alias:{}, feeds:[], pluto:'' };
-const httpOuHttps = (url:string) => /^https?:\\/\\//i.test(url);
+const httpOuHttps = (url:string) => /^https?:\/\//i.test(url);
 export function lerGuia(texto:string): TabelasGuia {
   const t:TabelasGuia = { meuguia:{}, guiadetv:{}, alias:{}, feeds:[], pluto:'' };
-  for (const bruta of texto.split('\\n')) {
-    const linha=bruta.replace(/\\r$/,'');
+  for (const bruta of texto.split('\n')) {
+    const linha=bruta.replace(/\r$/,'');
     if (!linha.trim() || linha.trimStart().startsWith('#')) continue;
-    const [tipo,chave='',valor='']=linha.split('\\t').map(c=>c.trim());
+    const [tipo,chave='',valor='']=linha.split('\t').map(c=>c.trim());
     if (!valor) continue;
     switch(tipo) {
       case 'meuguia': t.meuguia[normalise(chave)]=valor; break;
