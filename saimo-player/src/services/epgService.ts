@@ -78,13 +78,42 @@ function saimoPrograms(rows: Array<[number, number, string, string?]> | undefine
 async function getSaimoPrograms(channel: Channel): Promise<Program[]> {
   const loaded = await loadSaimoGuide();
   if (!loaded) return [];
-  const name = normalise(channel.name);
-  const slug = loaded.tables.guiadetv[name];
-  const code = loaded.tables.meuguia[name];
-  // O Saimo central guarda g=GuiaDeTV e m=MeuGuia; horários são Unix em segundos.
-  const fromGuide = slug ? saimoPrograms(loaded.central.g?.[slug], channel.id, true) : [];
-  if (fromGuide.length) return fromGuide;
-  return code ? saimoPrograms(loaded.central.m?.[code], channel.id, false) : [];
+  const originalName = String(channel.name || '').replace(/\\s*\\((?:s\\d+|ot|rk|b\\d+|alt)\\)\\s*$/i, '');
+  const names = [...new Set([normalise(originalName), normalise(channel.name)])].filter(Boolean);
+  const slugify = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const candidates = (value: string | undefined, name: string) => {
+    if (!value) return [];
+    const clean = value.trim().replace(/\\/$/, '');
+    const last = clean.split('/').filter(Boolean).pop() || clean;
+    return [...new Set([clean, last, last.replace(/\\.html?$/i, ''), slugify(name)])];
+  };
+  // O Saimo conserva no guia.txt o endereço completo OU apenas o slug/código.
+  // O epg.json pode usar qualquer uma dessas chaves; não truncar o endereço.
+  for (const name of names) {
+    const slug = loaded.tables.guiadetv[name];
+    for (const candidate of candidates(slug, originalName)) {
+      const rows = loaded.central.g?.[candidate];
+      const programs = saimoPrograms(rows, channel.id, true);
+      if (programs.length) return programs;
+    }
+  }
+  for (const name of names) {
+    const code = loaded.tables.meuguia[name];
+    for (const candidate of candidates(code, originalName)) {
+      const rows = loaded.central.m?.[candidate];
+      const programs = saimoPrograms(rows, channel.id, false);
+      if (programs.length) return programs;
+    }
+  }
+  // Alguns catálogos publicam a chave como slug do próprio nome, sem entrada
+  // individual na tabela; tenta essa forma antes de declarar o canal sem guia.
+  for (const candidate of candidates(undefined, originalName)) {
+    const fromGuide = saimoPrograms(loaded.central.g?.[candidate], channel.id, true);
+    if (fromGuide.length) return fromGuide;
+    const fromMeuGuia = saimoPrograms(loaded.central.m?.[candidate], channel.id, false);
+    if (fromMeuGuia.length) return fromMeuGuia;
+  }
+  return [];
 }
 
 let channels: Channel[] = [];
