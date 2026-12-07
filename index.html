@@ -3979,6 +3979,11 @@ let ktvChannelBase=ktvBase(ktvRead(KTV_SOURCE_KEYS.channels,KTV_DEFAULT_CHANNELS
 let ktvVodBase=ktvBase(ktvRead(KTV_SOURCE_KEYS.vod,KTV_DEFAULT_VOD));
 let ktvModes={canais:'all',filmes:'all',series:'all'};
 try{ktvModes={...ktvModes,...JSON.parse(ktvRead(KTV_SOURCE_KEYS.modes,'{}'))};}catch(_){}
+if(ktvRead('ktv-source-union-v1','false')!=='true'){
+  ktvModes={...ktvModes,canais:'all',filmes:'all',series:'all'};
+  ktvWrite(KTV_SOURCE_KEYS.modes,JSON.stringify(ktvModes));
+  ktvWrite('ktv-source-union-v1','true');
+}
 let ktvAddons=[];
 try{ktvAddons=JSON.parse(ktvRead(KTV_SOURCE_KEYS.addons,'[]'))||[];}catch(_){ktvAddons=[];}
 let ktvUseFrost=ktvRead(KTV_SOURCE_KEYS.frost,'true')!=='false';
