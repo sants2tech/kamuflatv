@@ -1,0 +1,22 @@
+{
+  "service": "KamuflaTV Smart EPG",
+  "status": "ok",
+  "updated_at": "2026-12-07T17:51:39.853546+00:00",
+  "upstream": "sants2tech/epg-xtream-personalizado",
+  "upstream_generated_at": "2026-12-07T16:32:30.207387+00:00",
+  "channels_in_feed": 744,
+  "channels_with_programmes": 744,
+  "channel_library_size": 763,
+  "valid_programmes": 60044,
+  "coverage_percent": 100.0,
+  "sources": [
+    "EPG Xtream do provedor",
+    "fontes XMLTV complementares",
+    "IPTV-ORG / guias públicos",
+    "fontes regionais e oficiais configuradas no agregador"
+  ],
+  "google_search": {
+    "enabled": false,
+    "reason": "A API Custom Search JSON não aceita novos clientes; resultados de busca não são uma grade EPG estruturada."
+  }
+}
