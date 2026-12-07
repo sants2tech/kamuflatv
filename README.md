@@ -30,7 +30,7 @@ Edite o `index.html` e publique as alterações na branch `main`. Recomenda-se t
 
 O guia de programação combina o snapshot EPG próprio publicado em `/epg/` com o agregador [epg-xtream-personalizado](https://github.com/sants2tech/epg-xtream-personalizado) e fontes XMLTV complementares. O player tenta primeiro os arquivos locais do GitHub Pages e usa o agregador remoto como fallback automático.
 
-O workflow **KamuflaTV Smart EPG** sincroniza e valida os arquivos duas vezes ao dia (09:00 e 21:00 UTC), além de permitir execução manual em **Actions → KamuflaTV Smart EPG → Run workflow**. A validação verifica estrutura JSON, quantidade de canais, programas válidos e idade dos dados; em caso de falha, o snapshot anterior não é sobrescrito.
+O workflow **KamuflaTV Smart EPG** sincroniza e valida os arquivos diariamente às **05:00 (horário de Brasília / 08:00 UTC)**, mantendo uma janela de programação de **3 dias: hoje, amanhã e depois de amanhã**. Também permite execução manual em **Actions → KamuflaTV Smart EPG → Run workflow**. A validação verifica estrutura JSON, quantidade de canais, programas válidos, janela de datas e idade dos dados; em caso de falha, o snapshot anterior não é sobrescrito.
 
 Arquivos publicados:
 - `epg/epg-stremio.json`: programação por ID de canal;
