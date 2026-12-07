@@ -11,8 +11,9 @@ import os
 import sys
 import tempfile
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "epg"
@@ -21,6 +22,8 @@ TIMEOUT = 90
 MIN_CHANNELS = 100
 MIN_PROGRAMMES = 1000
 MAX_AGE_HOURS = 48
+EPG_DAYS = 3
+LOCAL_TZ = ZoneInfo("America/Sao_Paulo")
 
 
 def fetch_json(name: str) -> tuple[dict, bytes]:
@@ -42,6 +45,65 @@ def parse_timestamp(value: str) -> datetime:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc)
+
+
+def parse_programme_time(value: object) -> datetime:
+    """Converte horários ISO 8601, Unix ou XMLTV para UTC."""
+    if isinstance(value, (int, float)):
+        stamp = float(value)
+        if stamp > 10_000_000_000:
+            stamp /= 1000
+        return datetime.fromtimestamp(stamp, tz=timezone.utc)
+    text = str(value or "").strip()
+    if not text:
+        raise ValueError("horário vazio")
+    try:
+        return parse_timestamp(text)
+    except (ValueError, TypeError):
+        pass
+    for fmt in ("%Y%m%d%H%M%S %z", "%Y%m%d%H%M%S"):
+        try:
+            parsed = datetime.strptime(text, fmt)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return parsed.astimezone(timezone.utc)
+        except ValueError:
+            continue
+    raise ValueError(f"formato de horário não reconhecido: {text}")
+
+
+def trim_programmes_to_window(epg: dict) -> tuple[datetime, datetime, int, int]:
+    """Mantém somente programas que cruzam hoje e os próximos dois dias locais."""
+    now_local = datetime.now(LOCAL_TZ)
+    window_start_local = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
+    window_end_local = window_start_local + timedelta(days=EPG_DAYS)
+    start_utc = window_start_local.astimezone(timezone.utc)
+    end_utc = window_end_local.astimezone(timezone.utc)
+    kept = removed = 0
+
+    for channel_id, programmes in epg["channels"].items():
+        if not isinstance(programmes, list):
+            epg["channels"][channel_id] = []
+            continue
+        selected = []
+        for item in programmes:
+            if not isinstance(item, dict):
+                removed += 1
+                continue
+            try:
+                start = parse_programme_time(item.get("start"))
+                stop = parse_programme_time(item.get("stop"))
+            except (ValueError, TypeError, OverflowError, OSError):
+                removed += 1
+                continue
+            if stop > start_utc and start < end_utc:
+                selected.append(item)
+                kept += 1
+            else:
+                removed += 1
+        epg["channels"][channel_id] = selected
+
+    return start_utc, end_utc, kept, removed
 
 
 def atomic_write(path: Path, content: bytes) -> None:
@@ -70,6 +132,7 @@ def main() -> int:
     if not isinstance(records, list):
         raise ValueError("Biblioteca sem a lista channels esperada")
 
+    window_start, window_end, window_programmes, excluded_programmes = trim_programmes_to_window(epg)
     channel_count = len(channels)
     mapped_count = sum(1 for programs in channels.values() if isinstance(programs, list) and programs)
     programme_count = sum(
@@ -113,10 +176,17 @@ def main() -> int:
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "upstream": "sants2tech/epg-xtream-personalizado",
         "upstream_generated_at": generated_at,
+        "schedule_timezone": "America/Sao_Paulo",
+        "schedule_time": "05:00",
         "channels_in_feed": channel_count,
         "channels_with_programmes": mapped_count,
         "channel_library_size": len(records),
         "valid_programmes": programme_count,
+        "epg_window_days": EPG_DAYS,
+        "epg_window_start": window_start.isoformat(),
+        "epg_window_end": window_end.isoformat(),
+        "programmes_in_window": window_programmes,
+        "programmes_excluded_outside_window_or_invalid": excluded_programmes,
         "placeholder_programmes": placeholder_programmes,
         "channels_with_xmltv_source": xmltv_matched,
         "channels_using_previous_valid_epg": preserved_previous,
