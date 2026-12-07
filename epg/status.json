@@ -1,7 +1,7 @@
 {
   "service": "KamuflaTV Smart EPG",
   "status": "ok",
-  "updated_at": "2026-12-07T17:56:18.858404+00:00",
+  "updated_at": "2026-12-07T17:56:33.418322+00:00",
   "upstream": "sants2tech/epg-xtream-personalizado",
   "upstream_generated_at": "2026-12-07T16:32:30.207387+00:00",
   "schedule_timezone": "America/Sao_Paulo",
