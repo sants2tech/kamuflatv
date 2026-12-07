@@ -3096,7 +3096,7 @@ video.addEventListener('waiting',()=>{
     if(hls&&state.currentIsLive&&!video.paused){try{hls.startLoad(-1);}catch(_){}safeVideoPlay();}
   },1400);
 });
-video.addEventListener('playing',()=>{clearTimeout(playerStallTimer);});
+video.addEventListener('playing',()=>{clearTimeout(playerStallTimer);clearTimeout(window.__ktvLiveStartWatchdog);});
 function getNetworkProfile(){
   const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};
   const down=Number(c.downlink)||0, type=String(c.effectiveType||'').toLowerCase();
@@ -3321,6 +3321,19 @@ function play(url, title, isLive, item, view, resumeFromSaved){
     safeVideoPlay();
   }
   state.currentPlaybackSwitch=false;
+  // Alguns servidores aceitam a conexão mas nunca entregam o primeiro segmento.
+  // Em canais ao vivo, avança automaticamente para a próxima fonte se não iniciar.
+  if(isLive){
+    clearTimeout(window.__ktvLiveStartWatchdog);
+    window.__ktvLiveStartWatchdog=setTimeout(()=>{
+      if(state.currentIsLive&&state.currentUrl===url&&video.currentTime<1&&video.readyState<2){
+        if(!tryNextPlayerSource('canal sem primeiro quadro/segmento após 18 segundos')){
+          const note=$('playerCapabilityNote');
+          if(note)note.textContent='A fonte não iniciou a transmissão. Não há outra fonte cadastrada para este canal; a lista pode estar indisponível ou exigir acesso do servidor.';
+        }
+      }
+    },18000);
+  }
   if(!pendingSrc&&state.currentSourceRef)ensurePlayerSources().then(setPlayerSourceOptions).catch(()=>{});
   
   if(item && view && !isLive){
@@ -4080,7 +4093,7 @@ function ktvChannelsToData(channels){
   return {categories:cats,items};
 }
 async function ktvLoadChannels(){
-  const key='ktv-saimo-live-cache-v3';
+  const key='ktv-saimo-live-cache-v4';
   try{const old=JSON.parse(ktvRead(key,'null'));if(old&&old.base===ktvChannelBase&&Date.now()-old.at<6*60*60*1000)return old.data;}catch(_){}
   const catalog=await ktvText(ktvChannelBase+'catalogo.txt');
   const channels=ktvParseChannels(catalog);
