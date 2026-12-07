@@ -6,11 +6,13 @@ Este diretório recebe snapshots próprios do EPG, publicados automaticamente pe
 
 - `epg-stremio.json`: programação indexada por ID de canal, consumida pelo KamuflaTV.
 - `biblioteca_canais.json`: identidade, aliases e correspondências regionais.
-- `status.json`: horário da geração, cobertura e saúde do snapshot.
+- `status.json`: horário da geração, cobertura e saúde do snapshot, incluindo a janela de programação.
 
-## Atualização
+## Janela de programação e atualização
 
-O GitHub Actions sincroniza o agregador `sants2tech/epg-xtream-personalizado` duas vezes ao dia (09:00 e 21:00 UTC) e também permite execução manual em **Actions → KamuflaTV Smart EPG → Run workflow**.
+O Smart EPG mantém **3 dias de programação: hoje, amanhã e depois de amanhã**, considerando o fuso `America/Sao_Paulo`. São mantidos apenas programas que cruzam essa janela; horários inválidos ou fora dela são excluídos, sem inventar programas.
+
+O GitHub Actions sincroniza automaticamente **todos os dias às 05:00 (horário de Brasília)**, equivalente a `08:00 UTC`. Também permite execução manual em **Actions → KamuflaTV Smart EPG → Run workflow**.
 
 O script valida a estrutura, a cobertura mínima, a quantidade de programas e a idade dos dados antes de substituir qualquer arquivo. Se a origem falhar ou vier incompleta, o snapshot anterior permanece intacto.
 
