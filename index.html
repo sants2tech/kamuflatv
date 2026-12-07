@@ -4208,7 +4208,7 @@ playStremio=async function(type,id,title,item,view){
     try{
       let sources=[];
       if(view==='canais'||type==='tv')sources=(item._saimoSources||[]).map(s=>typeof s==='string'?{url:s,label:'Saimo'}:{url:s.url,label:s.label||'Saimo'}).filter(s=>s.url);
-      else if(item._saimoEpisodeSources&&item._saimoEpisodeSources[id])sources=item._saimoEpisodeSources[id].map((url,i)=>({url,label:'Saimo · Fonte '+(i+1)}));
+      else if(item._saimoEpisodeSources&&item._saimoEpisodeSources[id])sources=item._saimoEpisodeSources[id].map((source,i)=>typeof source==='string'?{url:source,label:'Saimo · Fonte '+(i+1)}:{url:source&&source.url,label:source&&source.label||'Saimo · Fonte '+(i+1)}).filter(source=>typeof source.url==='string'&&/^https?:\\/\\//i.test(source.url));
       else if(view==='series'&&/^https?:\/\//i.test(String(id)))sources=[{url:String(id),label:'Episódio'}];
       else if(view==='filmes')sources=await ktvMovieSources(ktvGetVodMeta(item));
       if(!sources.length)throw new Error('Nenhuma fonte disponível para este conteúdo.');
