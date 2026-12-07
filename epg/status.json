@@ -1,36 +1,45 @@
 {
   "service": "KamuflaTV Smart EPG",
   "status": "ok",
-  "updated_at": "2026-12-07T17:56:33.418322+00:00",
+  "updated_at": "2026-12-07T18:09:28.205129+00:00",
   "upstream": "sants2tech/epg-xtream-personalizado",
-  "upstream_generated_at": "2026-12-07T16:32:30.207387+00:00",
+  "upstream_generated_at": "2026-12-07T18:06:43.545716+00:00",
   "schedule_timezone": "America/Sao_Paulo",
   "schedule_time": "05:00",
-  "channels_in_feed": 744,
-  "channels_with_programmes": 739,
-  "channel_library_size": 763,
-  "valid_programmes": 52652,
-  "epg_window_days": 3,
-  "epg_window_start": "2026-12-07T03:00:00+00:00",
+  "channels_in_feed": 1095,
+  "channels_with_programmes": 713,
+  "channels_without_programmes": 382,
+  "channel_library_size": 1095,
+  "channel_library_source": "IDs e nomes atuais do feed Xtream; biblioteca FrostStream antiga substituída",
+  "valid_programmes": 54344,
+  "epg_window_days": 4,
+  "epg_window_includes": [
+    "ontem",
+    "hoje",
+    "amanha",
+    "depois_de_amanha"
+  ],
+  "epg_window_start": "2026-12-06T03:00:00+00:00",
   "epg_window_end": "2026-12-10T03:00:00+00:00",
-  "programmes_in_window": 52652,
-  "programmes_excluded_outside_window_or_invalid": 7392,
-  "placeholder_programmes": 130,
-  "channels_with_xmltv_source": 141,
-  "channels_using_previous_valid_epg": 622,
-  "coverage_sources": {
-    "previous_valid_epg": 622,
-    "xmltv_source": 141
-  },
-  "channels_with_programmes_percent": 99.33,
+  "programmes_in_window": 54344,
+  "programmes_excluded_outside_window_or_invalid": 5569,
+  "placeholder_programmes": 0,
+  "placeholder_programmes_excluded": 131,
+  "channels_with_placeholder_only": 29,
+  "channels_with_programmes_percent": 65.11,
+  "coverage_definition": "Canais com pelo menos um programa com título real e horário válido dentro da janela; registros No Data/sem programação não contam.",
   "sources": [
     "EPG Xtream do provedor",
-    "fontes XMLTV complementares",
-    "IPTV-ORG / guias públicos",
-    "fontes regionais e oficiais configuradas no agregador"
+    "FreeEPG Brasil",
+    "IPTV-EPG.org",
+    "IPTV-ORG MeuGuia e Claro",
+    "BrazilTVEPG Claro TV+, Vivo Play, Globoplay, Pluto TV, +SBT e XSports",
+    "EPG Share Brasil, epg.pw, rootcoder e systemof",
+    "IPTV-com EPG Brasil",
+    "EPG curto Xtream para canais sem grade nas fontes principais"
   ],
   "google_search": {
     "enabled": false,
-    "reason": "A API Custom Search JSON não aceita novos clientes; resultados de busca não são uma grade EPG estruturada."
+    "reason": "Busca na web não fornece grade XMLTV estruturada e verificável; a cobertura usa feeds EPG e o endpoint Xtream."
   }
 }
