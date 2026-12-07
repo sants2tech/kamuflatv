@@ -1920,6 +1920,7 @@ function refreshKidsCache(){
   return true;
 }
 const epgCache = new Map();
+const epgCacheExpiry = new Map();
 
 function buildApiUrl(params, account='live'){
   const credentials = getXtreamAccount(account);
@@ -2379,8 +2380,7 @@ function decodeEPGText(value){
 async function fetchEPGForChannel(channel){
   const chId=itemId(channel);
   if(!chId) return null;
-  const cached=epgCache.get(chId);
-  if(cached && cached.expires>Date.now()) return cached.value;
+  if(epgCache.has(chId) && (epgCacheExpiry.get(chId)||0)>Date.now()) return epgCache.get(chId);
   const attempts=[
     {action:'get_simple_data_table',stream_id:chId},
     {action:'get_short_epg',stream_id:chId,limit:48}
@@ -2408,7 +2408,8 @@ async function fetchEPGForChannel(channel){
         .map(({startMs,stopMs,...program})=>program);
       if(programs.length){
         const result={programs,source:'lista-xtream'};
-        epgCache.set(chId,{value:result,expires:Date.now()+30*60*1000});
+        epgCache.set(chId,result);
+        epgCacheExpiry.set(chId,Date.now()+30*60*1000);
         return result;
       }
     }catch(error){
@@ -2418,7 +2419,8 @@ async function fetchEPGForChannel(channel){
   }
   if(lastError) console.warn('[EPG] Nenhuma programação retornada pela lista Xtream:',chId,lastError);
   // Cache negativo curto para evitar martelar a API quando o provedor não tem EPG.
-  epgCache.set(chId,{value:null,expires:Date.now()+5*60*1000});
+  epgCache.set(chId,null);
+  epgCacheExpiry.set(chId,Date.now()+5*60*1000);
   return null;
 }
 
