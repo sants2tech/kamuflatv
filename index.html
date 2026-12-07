@@ -4233,7 +4233,8 @@ renderSettingsModal=function(){
   };
   renderAddonRows();
   $('ktvAddAddon').onclick=async()=>{
-    const input=$('ktvNewAddon'),status=$('ktvListStatus'),url=ktvBase(input.value);
+    const input=$('ktvNewAddon'),status=$('ktvListStatus');let url=ktvBase(input.value);
+    if(/\/manifest\.json\/?$/i.test(url))url=ktvBase(url.replace(/manifest\.json\/?$/i,''));
     if(!/^https:\/\//i.test(url)){status.textContent='Informe uma URL HTTPS válida do addon.';return;}
     status.textContent='Validando manifest do addon…';
     try{const m=await stremioGet(url,'/manifest.json');if(!m||!m.id||!Array.isArray(m.catalogs))throw new Error('Manifest sem ID ou catálogos válidos.');
