@@ -87870,6 +87870,48 @@ function Vg() {
 		role: "dialog",
 		"aria-label": "Player ao vivo KamuflaTV",
 		children: [
+			/* @__PURE__ */ (0, X.jsxs)("div", {
+				className: "saimo-player-launcher",
+				role: "toolbar",
+				"aria-label": "Abrir grades do player",
+				children: [/* @__PURE__ */ (0, X.jsxs)("button", {
+					type: "button",
+					onClick: () => {
+						s(!1), l((e) => !e);
+					},
+					"aria-expanded": c,
+					"aria-label": "Abrir grade de canais",
+					children: [/* @__PURE__ */ (0, X.jsxs)("svg", {
+						viewBox: "0 0 24 24",
+						"aria-hidden": "true",
+						children: [/* @__PURE__ */ (0, X.jsx)("rect", {
+							x: "3",
+							y: "4",
+							width: "18",
+							height: "16",
+							rx: "2"
+						}), /* @__PURE__ */ (0, X.jsx)("path", { d: "M9 4v16M14 9h4M14 13h4M14 17h2" })]
+					}), /* @__PURE__ */ (0, X.jsx)("span", { children: "Canais" })]
+				}), /* @__PURE__ */ (0, X.jsxs)("button", {
+					type: "button",
+					onClick: () => {
+						l(!1), s(!0);
+					},
+					"aria-expanded": o,
+					"aria-label": "Abrir grade de programação",
+					children: [/* @__PURE__ */ (0, X.jsxs)("svg", {
+						viewBox: "0 0 24 24",
+						"aria-hidden": "true",
+						children: [/* @__PURE__ */ (0, X.jsx)("rect", {
+							x: "3",
+							y: "4",
+							width: "18",
+							height: "18",
+							rx: "2"
+						}), /* @__PURE__ */ (0, X.jsx)("path", { d: "M16 2v4M8 2v4M3 10h18M8 14h3M8 17h7" })]
+					}), /* @__PURE__ */ (0, X.jsx)("span", { children: "Programação" })]
+				})]
+			}),
 			/* @__PURE__ */ (0, X.jsx)(cg, {
 				channel: e,
 				channelNumber: Math.max(0, m) + 1,
