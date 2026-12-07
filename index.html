@@ -2442,10 +2442,15 @@ function parseXMLTV(xmlText){
   if(xmlDoc.querySelector('parsererror')) return {};
 
   const channelsMap = {};
+  const channelAliases = {};
   xmlDoc.querySelectorAll('channel').forEach(ch => {
     const id = ch.getAttribute('id');
-    const nameEl = ch.querySelector('display-name');
-    if(id) channelsMap[id] = nameEl ? nameEl.textContent.trim() : id;
+    const names = Array.from(ch.querySelectorAll('display-name'))
+      .map(el => el.textContent.trim()).filter(Boolean);
+    if(id){
+      channelsMap[id] = names[0] || id;
+      channelAliases[id] = names.length ? names : [id];
+    }
   });
 
   const epg = {};
@@ -2465,11 +2470,14 @@ function parseXMLTV(xmlText){
     const idKey = 'id:' + String(chId);
     if(!epg[idKey]) epg[idKey] = [];
     epg[idKey].push(programme);
-    const nameKey = normalizeChannelName(chName);
-    if(nameKey){
-      if(!epg[nameKey]) epg[nameKey] = [];
-      epg[nameKey].push(programme);
-    }
+    const names = channelAliases[chId] || [chName];
+    names.forEach(displayName=>{
+      const nameKey=normalizeChannelName(displayName);
+      if(nameKey){
+        if(!epg[nameKey])epg[nameKey]=[];
+        epg[nameKey].push(programme);
+      }
+    });
   });
   // Ordena por instante real, não pelo texto: offsets diferentes podem inverter a ordem lexical.
   Object.keys(epg).forEach(k => epg[k].sort((a,b) => (parseEPGDate(a.start) ?? 0) - (parseEPGDate(b.start) ?? 0)));
