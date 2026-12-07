@@ -4256,20 +4256,20 @@ async function ktvLoadSection(view){
   const byContent=new Map(),unique=[];
   for(const item of items){
     const id=itemId(item);if(!id)continue;
+    const titleKey=ktvNorm(itemName(item));if(!titleKey)continue;
     const year=String(item.year||item.releaseDate||'').slice(0,4);
-    const key=view==='canais'?ktvNorm(itemName(item)):ktvNorm(itemName(item))+'|'+year;
-    if(!key)continue;
+    const matches=byContent.get(titleKey)||[];
+    const entry=matches.find(x=>!year||!x.year||x.year===year);
     const ref=item._addonBase?{base:ktvBase(item._addonBase),name:item._addonName||'Addon',id}:null;
-    const existing=byContent.get(key);
-    if(existing){
-      if(ref){existing._ktvAddonRefs=existing._ktvAddonRefs||[];if(!existing._ktvAddonRefs.some(x=>x.base===ref.base&&x.id===ref.id))existing._ktvAddonRefs.push(ref);}
-      if(!existing.stream_icon&&item.stream_icon)existing.stream_icon=item.stream_icon;
-      if(!existing.cover&&item.cover)existing.cover=item.cover;
-      if(!existing.genre&&item.genre)existing.genre=item.genre;
+    if(entry){
+      if(ref){entry.item._ktvAddonRefs=entry.item._ktvAddonRefs||[];if(!entry.item._ktvAddonRefs.some(x=>x.base===ref.base&&x.id===ref.id))entry.item._ktvAddonRefs.push(ref);}
+      if(!entry.item.stream_icon&&item.stream_icon)entry.item.stream_icon=item.stream_icon;
+      if(!entry.item.cover&&item.cover)entry.item.cover=item.cover;
+      if(!entry.item.genre&&item.genre)entry.item.genre=item.genre;
       continue;
     }
     if(ref)item._ktvAddonRefs=[ref];
-    byContent.set(key,item);unique.push(item);
+    const record={item,year};matches.push(record);byContent.set(titleKey,matches);unique.push(item);
   }
   cache[view]={categories,items:unique,loaded:true,loading:false,error:unique.length?null:(errors.join(' | ')||'Nenhum conteúdo encontrado para esta fonte.')};
   state.categories[view]=categories;
