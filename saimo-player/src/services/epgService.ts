@@ -27,37 +27,43 @@ async function loadSaimoGuide() {
   if (saimoPromise) return saimoPromise;
   saimoPromise = (async () => {
     try {
-      const [centralResponse, tablesResponse] = await Promise.all([
-        fetch(SAIMO_CHANNELS_BASE + 'epg.json', { cache: 'no-cache', signal: AbortSignal.timeout(12000) }),
-        fetch(SAIMO_CHANNELS_BASE + 'guia.txt', { cache: 'no-cache', signal: AbortSignal.timeout(12000) }),
+      const [centralResult, tablesResult] = await Promise.allSettled([
+        fetch(SAIMO_CHANNELS_BASE + 'epg.json', { cache: 'no-cache', signal: AbortSignal.timeout(30000) }),
+        fetch(SAIMO_CHANNELS_BASE + 'guia.txt', { cache: 'no-cache', signal: AbortSignal.timeout(30000) }),
       ]);
-      if (!centralResponse.ok) throw new Error('EPG central Saimo indisponível: ' + centralResponse.status);
-      const central = await centralResponse.json() as SaimoCentral;
-      if (!central || typeof central !== 'object') throw new Error('Formato do EPG Saimo inválido');
+      if (centralResult.status !== 'fulfilled' || !centralResult.value.ok) {
+        throw new Error('EPG central Saimo indisponível: ' + (centralResult.status === 'fulfilled' ? centralResult.value.status : String(centralResult.reason)));
+      }
+      const central = await centralResult.value.json() as SaimoCentral;
+      if (!central || typeof central !== 'object' || (!central.g && !central.m)) throw new Error('Formato do EPG Saimo inválido');
       const tables: SaimoTables = { meuguia: {}, guiadetv: {} };
-      if (tablesResponse.ok) {
-        const text = await tablesResponse.text();
+      if (tablesResult.status === 'fulfilled' && tablesResult.value.ok) {
+        const text = await tablesResult.value.text();
         for (const line of text.split(/\r?\n/)) {
           if (!line.trim() || line.trimStart().startsWith('#')) continue;
           const [kind, channelName = '', value = ''] = line.split('\t').map(part => part.trim());
           if (!channelName || !value) continue;
           if (kind === 'meuguia') tables.meuguia[normalise(channelName)] = value;
-          if (kind === 'guiadetv') {
-            const slug = value.match(/(?:guiadetv\.com\/canal\/)?([^/?#]+)\/?$/i)?.[1] || value;
-            tables.guiadetv[normalise(channelName)] = slug;
-          }
+          if (kind === 'guiadetv') tables.guiadetv[normalise(channelName)] = value;
         }
+      } else {
+        console.warn('[EPG Saimo] guia.txt não foi acessível; tentando chaves derivadas dos nomes.');
       }
+      console.info('[EPG Saimo] Central carregada', {
+        guiadetv: Object.keys(central.g || {}).length,
+        meuguia: Object.keys(central.m || {}).length,
+        mapeamentosGuia: Object.keys(tables.guiadetv).length,
+        mapeamentosMeuGuia: Object.keys(tables.meuguia).length,
+      });
       return { central, tables };
     } catch (error) {
-      console.warn('[EPG Saimo] Não foi possível carregar o guia publicado:', error);
+      console.error('[EPG Saimo] Falha ao carregar fontes:', error);
       saimoPromise = null;
       return null;
     }
   })();
   return saimoPromise;
 }
-
 function saimoPrograms(rows: Array<[number, number, string, string?]> | undefined, channelId: string, description: boolean): Program[] {
   if (!Array.isArray(rows)) return [];
   return rows.map(([start, stop, title, extra], index) => {
@@ -78,44 +84,40 @@ function saimoPrograms(rows: Array<[number, number, string, string?]> | undefine
 async function getSaimoPrograms(channel: Channel): Promise<Program[]> {
   const loaded = await loadSaimoGuide();
   if (!loaded) return [];
-  const originalName = String(channel.name || '').replace(/\\s*\\((?:s\\d+|ot|rk|b\\d+|alt)\\)\\s*$/i, '');
+  const originalName = String(channel.name || '').replace(/\s*\((?:s\d+|ot|rk|b\d+|alt)\)\s*$/i, '');
   const names = [...new Set([normalise(originalName), normalise(channel.name)])].filter(Boolean);
-  const slugify = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slugify = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const candidates = (value: string | undefined, name: string) => {
-    if (!value) return [];
-    const clean = value.trim().replace(/\\/$/, '');
+    const values = [value || '', (value || '').trim().replace(/\/$/, '')];
+    const clean = values[1];
     const last = clean.split('/').filter(Boolean).pop() || clean;
-    return [...new Set([clean, last, last.replace(/\\.html?$/i, ''), slugify(name)])];
+    values.push(last, last.replace(/\.html?$/i, ''), slugify(name));
+    return [...new Set(values.map(v => v.trim()).filter(Boolean))];
   };
-  // O Saimo conserva no guia.txt o endereço completo OU apenas o slug/código.
-  // O epg.json pode usar qualquer uma dessas chaves; não truncar o endereço.
+  // Segue o comportamento do Saimo: a chave pode ser URL completa ou slug.
   for (const name of names) {
-    const slug = loaded.tables.guiadetv[name];
-    for (const candidate of candidates(slug, originalName)) {
-      const rows = loaded.central.g?.[candidate];
-      const programs = saimoPrograms(rows, channel.id, true);
+    const value = loaded.tables.guiadetv[name];
+    for (const candidate of candidates(value, originalName)) {
+      const programs = saimoPrograms(loaded.central.g?.[candidate], channel.id, true);
       if (programs.length) return programs;
     }
   }
   for (const name of names) {
-    const code = loaded.tables.meuguia[name];
-    for (const candidate of candidates(code, originalName)) {
-      const rows = loaded.central.m?.[candidate];
-      const programs = saimoPrograms(rows, channel.id, false);
+    const value = loaded.tables.meuguia[name];
+    for (const candidate of candidates(value, originalName)) {
+      const programs = saimoPrograms(loaded.central.m?.[candidate], channel.id, false);
       if (programs.length) return programs;
     }
   }
-  // Alguns catálogos publicam a chave como slug do próprio nome, sem entrada
-  // individual na tabela; tenta essa forma antes de declarar o canal sem guia.
-  for (const candidate of candidates(undefined, originalName)) {
-    const fromGuide = saimoPrograms(loaded.central.g?.[candidate], channel.id, true);
-    if (fromGuide.length) return fromGuide;
-    const fromMeuGuia = saimoPrograms(loaded.central.m?.[candidate], channel.id, false);
-    if (fromMeuGuia.length) return fromMeuGuia;
+  // Também tenta o slug natural quando a tabela não traz uma linha específica.
+  for (const candidate of candidates('', originalName)) {
+    const programs = saimoPrograms(loaded.central.g?.[candidate], channel.id, true);
+    if (programs.length) return programs;
+    const meuguia = saimoPrograms(loaded.central.m?.[candidate], channel.id, false);
+    if (meuguia.length) return meuguia;
   }
   return [];
 }
-
 let channels: Channel[] = [];
 let ready = false;
 let loading: Promise<boolean> | null = null;
