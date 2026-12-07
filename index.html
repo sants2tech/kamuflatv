@@ -1709,18 +1709,7 @@ const XTREAM = {
     password: 'TR1e9n'
   }
 };
-// Snapshot próprio publicado pelo GitHub Actions; o agregador remoto permanece como fallback.
-const EPG_XML_URL = './epg/epg.xml';
-const EPG_JSON_URL = './epg/epg-stremio.json';
-const EPG_JSON_FALLBACK_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/epg-stremio.json';
-// Fontes XMLTV adicionais documentadas pelo Saimo-Site / iptv-org.
-const EPG_IPTVORG_SOURCES = [
-  {name:'MeuGuia',url:'https://iptv-org.github.io/epg/guides/br/meuguia.tv.epg.xml.gz'},
-  {name:'Claro',url:'https://iptv-org.github.io/epg/guides/br/claro.com.br.epg.xml.gz'},
-  {name:'mi.tv',url:'https://iptv-org.github.io/epg/guides/br/mi.tv.epg.xml.gz'}
-];
-const CHANNEL_DB_URL = './epg/biblioteca_canais.json';
-const CHANNEL_DB_FALLBACK_URL = 'https://raw.githubusercontent.com/sants2tech/epg-xtream-personalizado/main/public/biblioteca_canais.json';
+// EPG obtido diretamente da lista Xtream configurada, por canal.
 function getXtreamAccount(account){
   return account === 'vod' ? XTREAM.vod : XTREAM.live;
 }
@@ -2591,43 +2580,27 @@ function parseXtreamDate(ts, dateStr) {
 
 async function fetchEPGForChannel(channel){
   const chId = itemId(channel);
-  if (epgCache.has(chId)) return epgCache.get(chId);
-
-  const chName = itemName(channel);
-  let result = null;
-  if(!externalEPG) await loadExternalEPG();
-  if(externalEPG){
-    const identity = resolveChannelEPG(channel);
-    const directPrograms=externalEPG['id:'+chId];
-    if(directPrograms && directPrograms.length){
-      result={programs:directPrograms.slice(),source:'xtream-stream-id'};
-    }
-    for(const mappedId of (result?[]:identity.epgIds)){
-      const byId = externalEPG['id:' + mappedId];
-      if(byId && byId.length){ result = { programs: byId.slice(), source: mappedId === chId ? 'epg-id' : 'epg-mapped-id' }; break; }
-    }
-    if(!result) for(const aliasKey of identity.candidates){
-      if(externalEPG[aliasKey] && externalEPG[aliasKey].length){
-        result = { programs: externalEPG[aliasKey].slice(), source: 'epg-library-alias' };
-        break;
-      }
-    }
-    if(result){
-      const now = Date.now();
-      result.programs = result.programs
-        .slice()
-        .sort((a,b) => (parseEPGDate(a.start) ?? 0) - (parseEPGDate(b.start) ?? 0))
-        // Mantém histórico e programação futura para a grade estilo TiviMate.
-        .filter(program => {
-          const start = parseEPGDate(program.start), stop = parseEPGDate(program.stop);
-          return (stop === null || stop >= now - 48*60*60*1000) && (start === null || start <= now + 7*24*60*60*1000);
-        })
-        .slice(0,240);
-      if(!result.programs.length) result = null;
-    }
+  if(!chId) return null;
+  if(epgCache.has(chId)) return epgCache.get(chId);
+  try{
+    // A grade vem da própria lista Xtream: não consulta snapshot, biblioteca ou XMLTV externo.
+    const response = await apiRequest({action:'get_short_epg',stream_id:chId,limit:24},'live');
+    const rows = Array.isArray(response) ? response :
+      (response && Array.isArray(response.epg_list) ? response.epg_list : []);
+    const programs = rows.map(item=>{
+      const start = item.start_timestamp ?? item.start ?? item.start_time;
+      const stop = item.stop_timestamp ?? item.end_timestamp ?? item.stop ?? item.end_time;
+      const title = b64DecodeUnicode(item.title || item.programme || item.name || 'Programa');
+      const desc = b64DecodeUnicode(item.description || item.desc || '');
+      return {start,stop,title,desc,description:desc,category:item.category || ''};
+    }).filter(item=>item.start!=null && item.stop!=null && item.title);
+    const result = programs.length ? {programs,source:'lista-xtream'} : null;
+    if(result) epgCache.set(chId,result);
+    return result;
+  }catch(error){
+    console.warn('[EPG] Falha ao consultar EPG da própria lista:',chId,error);
+    return null;
   }
-  if(result) epgCache.set(chId, result);
-  return result;
 }
 
 function parseEPGDate(value){
