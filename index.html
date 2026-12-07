@@ -4046,12 +4046,18 @@ function ktvParseFichas(text,base){
 }
 function ktvMakeVodData(rows,fichas){
   const categories=[],catMap=new Map(),items=[];
+  const categoryFor=genre=>{
+    const raw=String(genre||'').split(/[,|;]/).map(x=>x.trim()).filter(Boolean)[0]||'Outros';
+    const label=STREMIO_GENRES_PT[raw]||raw;
+    if(!catMap.has(label)){const id=String(catMap.size+1);catMap.set(label,id);categories.push({category_id:id,category_name:label,parent_id:0});}
+    return catMap.get(label);
+  };
   rows.forEach((r,n)=>{
-    const letter=r.letter||ktvLetter(r.title),catKey=letter;
-    if(!catMap.has(catKey)){const id=String(catMap.size+1);catMap.set(catKey,id);categories.push({category_id:id,category_name:'Letra '+catKey,parent_id:0});}
-    const meta={title:r.title,letter:catKey,year:r.year||'',type:r.type};
+    const letter=r.letter||ktvLetter(r.title);
+    const meta={title:r.title,letter,year:r.year||'',type:r.type};
     const f=fichas.get((r.type==='series'?'s':'f')+':'+ktvNorm(r.title))||fichas.get(r.type+':'+ktvNorm(r.title));
-    const base={name:r.title,category_id:catMap.get(catKey),year:r.year||'',releaseDate:r.year||'',releasedate:r.year||'',stream_icon:f&&f.cover||'',cover:f&&f.cover||'',genre:f&&f.genres||'',_saimo:true,_saimoMeta:meta};
+    const genre=String(f&&f.genres||'').trim();
+    const base={name:r.title,category_id:categoryFor(genre),year:r.year||'',releaseDate:r.year||'',releasedate:r.year||'',stream_icon:f&&f.cover||'',cover:f&&f.cover||'',genre,_saimo:true,_saimoMeta:meta};
     if(r.type==='series')items.push({...base,series_id:'saimo-series-'+n});
     else items.push({...base,stream_id:'saimo-movie-'+n,container_extension:'mp4'});
   });
@@ -4175,14 +4181,13 @@ function ktvAddonItems(view,metas,categories,items){
   }
 }
 function ktvApplyCinemetaGenres(view,items,metas,categories){
-  if(!['filmes','series'].includes(view)||!items.length||!metas.length)return;
+  if(!['filmes','series'].includes(view)||!items.length)return;
   const byTitle=new Map();
-  for(const m of metas){
+  for(const m of metas||[]){
     if(!m||!m.name||!Array.isArray(m.genres)||!m.genres.length)continue;
     const key=ktvNorm(m.name);if(!key)continue;
     const year=String(m.year||m.releaseInfo||'').slice(0,4);
-    const old=byTitle.get(key)||[];
-    old.push({genres:m.genres,year});byTitle.set(key,old);
+    const old=byTitle.get(key)||[];old.push({genres:m.genres,year});byTitle.set(key,old);
   }
   categories.length=0;
   const cats=new Map();
@@ -4190,11 +4195,9 @@ function ktvApplyCinemetaGenres(view,items,metas,categories){
     const key=ktvNorm(item.name||item.title),year=String(item.year||item.releaseDate||'').slice(0,4);
     const matches=byTitle.get(key)||[];
     const match=matches.find(x=>year&&x.year===year)||matches[0];
-    if(match&&!item.genre)item.genre=match.genres.join(', ');
-    const first=(String(item.genre||'').split(/[,|]/)[0]||'').trim();
-    const translated=STREMIO_GENRES_PT[first]||first;
-    const letter=item._saimoMeta&&item._saimoMeta.letter||ktvLetter(item.name);
-    const label=translated||('Letra '+letter);
+    if(match&&(!String(item.genre||'').trim()))item.genre=match.genres.join(', ');
+    const first=(String(item.genre||'').split(/[,|;]/)[0]||'').trim();
+    const label=first?(STREMIO_GENRES_PT[first]||first):'Outros';
     if(!cats.has(label)){const id=String(cats.size+1);cats.set(label,id);categories.push({category_id:id,category_name:label,parent_id:0});}
     item.category_id=cats.get(label);
   }
