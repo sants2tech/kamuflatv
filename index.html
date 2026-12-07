@@ -4089,7 +4089,9 @@ function ktvActiveAddons(){
 }
 async function ktvAddonCatalogs(view){
   const type=STREMIO_TYPE[view],all=[];
-  for(const addon of ktvActiveAddons()){
+  const addonList=ktvActiveAddons();
+  if(view==='filmes'||view==='series')addonList.push({url:STREMIO_CINEMETA,name:'Cinemeta'});
+  for(const addon of addonList){
     let manifest=addon.manifest;
     try{if(!manifest)manifest=await stremioGet(ktvBase(addon.url),'/manifest.json');}catch(_){continue;}
     const cats=(manifest.catalogs||[]).filter(c=>c.type===type);
@@ -4144,6 +4146,20 @@ loadSectionData=async function(view){
   if(!['canais','filmes','series'].includes(view))return ktvOriginalLoadSectionData(view);
   await ktvLoadSection(view);
   if(state.view===view)loadView();
+};
+const ktvOriginalStremioInfo=stremioInfo;
+stremioInfo=async function(kind,item){
+  if(item&&item._addonBase){
+    try{
+      const d=await stremioGet(ktvBase(item._addonBase),'/meta/'+kind+'/'+encodeURIComponent(itemId(item))+'.json');
+      if(d&&d.meta){
+        const m=d.meta,out={info:{plot:m.description||'',genre:(m.genres||[]).join(', '),rating:m.imdbRating||'',releasedate:m.released||m.year||'',releaseDate:m.released||m.year||'',year:m.year||m.releaseInfo||''}};
+        if(kind==='series'){const eps={};(m.videos||[]).forEach(v=>{const season=String(Number(v.season)||1);(eps[season]=eps[season]||[]).push({id:v.id,title:v.title||v.name||('Episódio '+(v.episode||v.number)),episode_num:v.episode||v.number||0});});Object.values(eps).forEach(a=>a.sort((x,y)=>x.episode_num-y.episode_num));out.episodes=eps;}
+        return out;
+      }
+    }catch(_){}
+  }
+  return ktvOriginalStremioInfo(kind,item);
 };
 const ktvOriginalPlayStremio=playStremio;
 playStremio=async function(type,id,title,item,view){
