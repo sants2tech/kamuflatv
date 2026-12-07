@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { VideoPlayer } from './src/components/VideoPlayer';
 import { ProgramGuide } from './src/components/ProgramGuide';
 import { registerChannels } from './src/services/epgService';
+// Reconstruir o bundle após alinhar o EPG ao mapeamento oficial do Saimo.
 import type { Channel } from './src/types/channel';
 import './src/components/VideoPlayer.css';
 import './src/components/ProgramGuide.css';
