@@ -85,3 +85,35 @@
 .saimo-shell .eg-overlay{z-index:10060;pointer-events:auto}
 .saimo-shell .eg{pointer-events:auto}
 @media(max-width:600px){.saimo-player-launcher{left:10px;top:10px;gap:6px}.saimo-player-launcher button{min-height:38px;padding:0 10px;font-size:12px}.saimo-player-launcher svg{width:16px;height:16px}}
+
+/* Correção definitiva de empilhamento: o player é uma camada modal global.
+   O site mantém overlays próprios no DOM; o root precisa ficar acima deles. */
+html body #saimoPlayerRoot{
+  position:fixed!important;
+  inset:0!important;
+  z-index:2147482000!important;
+  isolation:isolate!important;
+  pointer-events:none!important;
+}
+html body #saimoPlayerRoot .saimo-shell{
+  position:fixed!important;
+  inset:0!important;
+  z-index:2147482001!important;
+  pointer-events:auto!important;
+  isolation:isolate!important;
+}
+html body #saimoPlayerRoot .saimo-player-launcher{
+  position:fixed!important;
+  z-index:2147482500!important;
+  pointer-events:auto!important;
+}
+html body #saimoPlayerRoot .saimo-player-launcher button{
+  position:relative!important;
+  z-index:2147482501!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+}
+html body #saimoPlayerRoot .saimo-channel-panel{z-index:2147482600!important;pointer-events:auto!important}
+html body #saimoPlayerRoot .eg-overlay{z-index:2147482700!important;pointer-events:auto!important}
+html body #saimoPlayerRoot .eg{pointer-events:auto!important}
+html body #saimoPlayerRoot .saimo-shell-close{z-index:2147483000!important;pointer-events:auto!important}
