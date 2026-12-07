@@ -1,7 +1,7 @@
 import type { Channel } from '../types/channel';
 import type { ChannelEPG, CurrentProgram, Program } from '../types/epg';
 import { normalise } from '../utils/nomes';
-import { lerGuia, TABELAS_VAZIAS } from '../utils/guiaTabelas';
+import { lerGuia } from '../utils/guiaTabelas';
 import EpgWorker from '../workers/epgWorker?worker&inline';
 
 type Listener = (changed: ReadonlySet<string>) => void;
