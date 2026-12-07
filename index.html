@@ -2616,6 +2616,26 @@ function dailyHighlightCard(entry,index){
     .replace('<div class="poster">',`<div class="poster"><span class="daily-highlight-badge">${String(index).padStart(2,'0')}</span>`);
   return markup;
 }
+const homeGenreSelection={filmes:'',series:''};
+function homeGenreLabel(value){
+  const raw=String(value||'').trim();
+  if(!raw)return '';
+  const mapped=STREMIO_GENRES_PT[raw]||raw;
+  return mapped.charAt(0).toLocaleUpperCase('pt-BR')+mapped.slice(1);
+}
+function homeItemGenres(item,view){
+  const values=String(item&&item.genre||'').split(/[,|;]/).map(homeGenreLabel).filter(Boolean);
+  if(!values.length&&item&&item.category_id!=null){
+    const cat=((cache[view]&&cache[view].categories)||[]).find(c=>String(c.category_id)===String(item.category_id));
+    if(cat&&cat.category_name&&!/^letra\s/i.test(cat.category_name))values.push(homeGenreLabel(cat.category_name));
+  }
+  return [...new Set(values)];
+}
+function homeGenreOptions(view,items){
+  const counts=new Map();
+  items.forEach(item=>homeItemGenres(item,view).forEach(g=>counts.set(g,(counts.get(g)||0)+1)));
+  return [...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'pt-BR')).map(([g])=>g);
+}
 let homeHighlightDayKey='';
 function renderHome(){
   const container = $('conteudos');
@@ -2661,21 +2681,29 @@ function renderHome(){
 
   const rows = [
     {view:'canais', title:'Canais Ao Vivo', icon:'<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m8 2 4 3 4-3M8 12h.01M12 12h.01M16 12h.01"/></svg>'},
-    {view:'filmes', title:'Filmes em Destaque', icon:'<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/></svg>'},
-    {view:'series', title:'Séries Populares', icon:'<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3zM7 2l2 2m4-2 2 2m4-2 2 2"/></svg>'},
+    {view:'filmes', title:'Catálogo de Filmes', icon:'<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/></svg>'},
+    {view:'series', title:'Séries Exclusivas', icon:'<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3zM7 2l2 2m4-2 2 2m4-2 2 2"/></svg>'},
   ];
-  
   let hasAny = false;
   rows.forEach(cfg => {
     const items = visibleItems((cache[cfg.view] && cache[cfg.view].items) || [], cfg.view);
     if(!items.length) return;
     hasAny = true;
+    const isVod=cfg.view==='filmes'||cfg.view==='series';
+    const genres=isVod?homeGenreOptions(cfg.view,items):[];
+    const selected=isVod?(homeGenreSelection[cfg.view]||''):'';
+    const shown=selected?items.filter(item=>homeItemGenres(item,cfg.view).includes(selected)):items;
     html.push('<div class="home-section">');
     html.push(`<h2 class="section-header home-section-title"><span class="home-title-label">${cfg.icon}${cfg.title}</span><button class="see-all" type="button" data-goto="${cfg.view}">Ver todos →</button></h2>`);
-    html.push('<div class="row-scroll">' + items.slice(0, 15).map(it => cardHTML(it, cfg.view)).join('') + '</div>');
+    if(isVod&&genres.length){
+      html.push('<div class="home-genre-bar" role="group" aria-label="Categorias de '+(cfg.view==='filmes'?'filmes':'séries')+'">');
+      html.push('<button type="button" class="home-genre-chip '+(!selected?'active':'')+'" data-home-genre="" data-home-view="'+cfg.view+'">Todos</button>');
+      html.push(genres.map(g=>'<button type="button" class="home-genre-chip '+(selected===g?'active':'')+'" data-home-genre="'+esc(g)+'" data-home-view="'+cfg.view+'">'+esc(g)+'</button>').join(''));
+      html.push('</div>');
+    }
+    html.push('<div class="row-scroll">'+(shown.length?shown.slice(0,15).map(it=>cardHTML(it,cfg.view)).join(''):'<div class="home-genre-empty">Nenhum título nesta categoria.</div>')+'</div>');
     html.push('</div>');
   });
-
   if(!hasAny){
     const allLoaded = ['canais','filmes','series'].every(v => cache[v].loaded);
     const errors = ['canais','filmes','series'].map(v => cache[v].error).filter(Boolean);
@@ -2695,6 +2723,15 @@ setInterval(()=>{if(state.view==='inicio'&&homeHighlightDayKey&&homeHighlightDay
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.view==='inicio'&&homeHighlightDayKey&&homeHighlightDayKey!==homeLocalDayKey())renderHome();});
 
 function wireHomeCards(){
+  $('conteudos').querySelectorAll('[data-home-genre]').forEach(button=>{
+    button.onclick=e=>{
+      e.preventDefault();e.stopPropagation();
+      const view=button.dataset.homeView;
+      if(!['filmes','series'].includes(view))return;
+      homeGenreSelection[view]=button.dataset.homeGenre||'';
+      renderHome();
+    };
+  });
   $('conteudos').querySelectorAll('[data-goto]').forEach(b => b.onclick = e => {e.stopPropagation();setNav(b.dataset.goto);});
   $('conteudos').querySelectorAll('[data-home-hero]').forEach(hero=>{
     const openFeatured=()=>{
@@ -4665,6 +4702,13 @@ keepScreenAwake();
 #playerEPGOverlay[aria-busy="true"] .pepg-list{opacity:.35;transition:opacity .08s linear}
 #playerEPGOverlay:not([aria-busy]) .pepg-list{opacity:1}
 @media(max-width:700px){.player-inline-setting.active{width:100%!important;max-width:100%!important;align-items:center!important}.player-inline-setting.active select{flex:1!important;min-width:0!important;max-height:116px!important}.player-inline-setting.active label{padding-top:0!important}}
+
+.home-genre-bar{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 1px 10px;margin:-2px 0 9px;white-space:nowrap}
+.home-genre-bar::-webkit-scrollbar{display:none}
+.home-genre-chip{flex:0 0 auto;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--text);padding:7px 13px;font:inherit;font-size:.72rem;line-height:1.2;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.home-genre-chip:hover,.home-genre-chip:focus-visible{border-color:var(--claro-red);outline:none}
+.home-genre-chip.active{background:var(--claro-red);border-color:var(--claro-red);color:#fff}
+.home-genre-empty{padding:16px;color:var(--muted);font-size:.78rem}
 </style>
 
 <script id="kamuflatv-branding">
