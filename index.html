@@ -2360,29 +2360,66 @@ function loadView(){
 
 let epgRenderToken = 0;
 
-async function fetchEPGForChannel(channel){
-  const chId = itemId(channel);
-  if(!chId) return null;
-  if(epgCache.has(chId)) return epgCache.get(chId);
-  try{
-    // A grade vem exclusivamente da própria lista Xtream.
-    const response = await apiRequest({action:'get_short_epg',stream_id:chId,limit:24},'live');
-    const rows = Array.isArray(response) ? response :
-      (response && Array.isArray(response.epg_list) ? response.epg_list : []);
-    const programs = rows.map(item=>{
-      const start = item.start_timestamp ?? item.start ?? item.start_time;
-      const stop = item.stop_timestamp ?? item.end_timestamp ?? item.stop ?? item.end_time;
-      const title = b64DecodeUnicode(item.title || item.programme || item.name || 'Programa');
-      const desc = b64DecodeUnicode(item.description || item.desc || '');
-      return {start,stop,title,desc,description:desc,category:item.category || ''};
-    }).filter(item=>item.start!=null && item.stop!=null && item.title);
-    const result = programs.length ? {programs,source:'lista-xtream'} : null;
-    if(result) epgCache.set(chId,result);
-    return result;
-  }catch(error){
-    console.warn('[EPG] Falha ao consultar EPG da própria lista:',chId,error);
-    return null;
+function extractEPGRows(response){
+  if(Array.isArray(response)) return response;
+  if(!response || typeof response!=='object') return [];
+  for(const key of ['epg_list','programs','data','results']){
+    if(Array.isArray(response[key])) return response[key];
   }
+  return [];
+}
+function decodeEPGText(value){
+  if(value==null) return '';
+  const raw=String(value).trim();
+  if(!raw) return '';
+  // Xtream normalmente entrega título e sinopse em Base64; alguns provedores
+  // já devolvem texto puro. b64DecodeUnicode preserva o original se não for Base64.
+  return b64DecodeUnicode(raw).replace(/\\s+/g,' ').trim();
+}
+async function fetchEPGForChannel(channel){
+  const chId=itemId(channel);
+  if(!chId) return null;
+  const cached=epgCache.get(chId);
+  if(cached && cached.expires>Date.now()) return cached.value;
+  const attempts=[
+    {action:'get_simple_data_table',stream_id:chId},
+    {action:'get_short_epg',stream_id:chId,limit:48}
+  ];
+  let lastError=null;
+  for(const params of attempts){
+    try{
+      const response=await apiRequest(params,'live');
+      const rows=extractEPGRows(response);
+      const now=Date.now(),from=now-24*60*60*1000,to=now+72*60*60*1000;
+      const seen=new Set();
+      const programs=rows.map(item=>{
+        const start=item.start_timestamp??item.start??item.start_time??item.startTime??item.begin;
+        const stop=item.stop_timestamp??item.end_timestamp??item.stop??item.end_time??item.stopTime??item.end;
+        const title=decodeEPGText(item.title??item.programme??item.name??item.program_name);
+        const desc=decodeEPGText(item.description??item.desc??item.plot??'');
+        const startMs=parseEPGDate(start),stopMs=parseEPGDate(stop);
+        if(startMs===null||stopMs===null||stopMs<=startMs||!title) return null;
+        if(stopMs<from||startMs>to) return null;
+        const key=startMs+'|'+stopMs+'|'+title.toLocaleLowerCase('pt-BR');
+        if(seen.has(key)) return null;
+        seen.add(key);
+        return {start,stop,title,desc,description:desc,category:item.category||item.genre||'',startMs,stopMs};
+      }).filter(Boolean).sort((a,b)=>a.startMs-b.startMs)
+        .map(({startMs,stopMs,...program})=>program);
+      if(programs.length){
+        const result={programs,source:'lista-xtream'};
+        epgCache.set(chId,{value:result,expires:Date.now()+30*60*1000});
+        return result;
+      }
+    }catch(error){
+      lastError=error;
+      console.warn('[EPG] Falha na ação '+params.action+' para o canal '+chId,error);
+    }
+  }
+  if(lastError) console.warn('[EPG] Nenhuma programação retornada pela lista Xtream:',chId,lastError);
+  // Cache negativo curto para evitar martelar a API quando o provedor não tem EPG.
+  epgCache.set(chId,{value:null,expires:Date.now()+5*60*1000});
+  return null;
 }
 
 function parseEPGDate(value){
