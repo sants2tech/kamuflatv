@@ -270,7 +270,6 @@ def main() -> int:
             "IPTV-ORG MeuGuia e Claro",
             "BrazilTVEPG Claro TV+, Vivo Play, Globoplay, Pluto TV, +SBT e XSports",
             "EPG Share Brasil, epg.pw, rootcoder e systemof",
-            "IPTV-com EPG Brasil",
             "EPG curto Xtream para canais sem grade nas fontes principais",
         ],
         "google_search": {
