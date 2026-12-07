@@ -2033,40 +2033,17 @@ function stremioItem(view, m, categoryId){
     : {...base, series_id:m.id, cover:m.poster || ''};
 }
 async function loadSectionData(view){
+  if(!['canais','filmes','series'].includes(view)) return;
+  // Catálogos desativados: não consultar Xtream, Stremio ou listas externas.
+  cache[view].categories=[];
+  cache[view].items=[];
+  cache[view].loaded=true;
+  cache[view].loading=false;
+  cache[view].error=null;
+  if(state.categories) state.categories[view]=[];
   try{
-    const saved=localStorage.getItem('ktv-catalog-v3-'+view);
-    if(saved){const parsed=JSON.parse(saved);if(parsed&&Date.now()-parsed.time<12*60*60*1000&&parsed.data){cache[view].categories=parsed.data.categories||[];cache[view].items=parsed.data.items||[];if(state.view===view)loadView();}}
+    ['ktv-catalog-v3-'+view,'ktv-saimo-channel-cache','ktv-saimo-vod-index'].forEach(k=>localStorage.removeItem(k));
   }catch(_){}
-
-  try{
-    const type = STREMIO_TYPE[view];
-    const man = await stremioManifest().catch(() => null);
-    const own = man && (man.catalogs || []).find(c => c.type === type);
-    const catalogType = own && own.type ? own.type : type;
-    const base = own ? STREMIO_ADDON : STREMIO_CINEMETA;
-    const catId = own ? own.id : 'top';
-    let genres = own ? (((own.extra || []).find(x => x.name === 'genre') || {}).options || []) : (view === 'filmes' ? STREMIO_MOVIE_GENRES : STREMIO_SERIES_GENRES);
-    if(own && !genres.length) genres = [''];
-    genres = genres.slice().sort((a, b) => (/animation|family|infantil|desenho/i.test(a) ? 0 : 1) - (/animation|family|infantil|desenho/i.test(b) ? 0 : 1));
-    const pages = view === 'canais' ? 15 : 3;
-    const results = await stremioPool(genres.map(g => () => stremioCatalog(base, catalogType, catId, g, pages)), 8);
-    const categories = [], items = [], seen = new Set();
-    genres.forEach((g, i) => {
-      const metas = (results[i] || []).filter(m => m && m.id && m.name && !seen.has(m.id));
-      if(!metas.length) return;
-      const categoryId = String(categories.length + 1);
-      const label = view === 'canais' ? (g || 'Canais') : (view === 'filmes' ? 'Filmes' : 'Séries') + ' | ' + (STREMIO_GENRES_PT[g] || g);
-      categories.push({category_id:categoryId, category_name:label, parent_id:0});
-      metas.forEach(m => { seen.add(m.id); items.push(stremioItem(view, m, categoryId)); });
-    });
-    if(!items.length) throw new Error('O addon Stremio não retornou conteúdos para ' + view + '.');
-    cache[view] = {categories, items, loaded:true, error:null};
-    state.categories[view] = categories;
-  }catch(e){
-    cache[view].loaded = true;
-    cache[view].error = e.message || 'Erro desconhecido';
-  }
-  try{localStorage.setItem('ktv-catalog-v3-'+view,JSON.stringify({time:Date.now(),data:{categories:cache[view].categories||[],items:cache[view].items||[]}}));}catch(_){}
 }
 async function stremioInfo(kind, item){
   const id = encodeURIComponent(itemId(item));
@@ -4303,170 +4280,7 @@ keepScreenAwake();
 </script>
 
 
-<script id="kamuflatv-saimo-sources">
-/* Fontes Saimo + addons Stremio configuráveis. Cache local e carregamento sob demanda. */
-(function(){
-'use strict';
-const DEFAULT_CHANNELS='https://canais-saimo.pages.dev/';
-const DEFAULT_VOD='https://filmes-saimo.pages.dev/';
-const K={channels:'ktv-saimo-channels-url',vod:'ktv-saimo-vod-url',addons:'ktv-stremio-addons-v1'};
-const read=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v;}catch(_){return d;}};
-const write=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
-const trimBase=v=>String(v||'').trim().replace(/\/+$/,'')+'/';
-let channelBase=trimBase(read(K.channels,DEFAULT_CHANNELS));
-let vodBase=trimBase(read(K.vod,DEFAULT_VOD));
-let addons=[];
-try{addons=JSON.parse(read(K.addons,'[]'))||[];}catch(_){addons=[];}
-const cleanAddons=()=>addons.filter(a=>a&&a.url&&a.enabled!==false);
-const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const cache={};
-async function getText(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status+' em '+url);return r.text();}
-async function getJSON(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
-function parseChannelCatalog(text){
- if(String(text).trimStart().startsWith('#EXTM3U'))return parseM3U(text);
- const out=[];let cur=null;
- const flush=()=>{if(cur&&cur.sources.length)out.push(cur);cur=null;};
- for(const raw of String(text).split(/\r?\n/)){const line=raw.trim();if(!line||line[0]==='#')continue;const p=line.indexOf(':');if(p<1)continue;
-  const key=line.slice(0,p).toLowerCase(),val=line.slice(p+1).trim();if(!val)continue;
-  if(key==='canal'){flush();cur={name:val,logo:'',category:'Outros',sources:[]};}
-  else if(cur&&key==='logo')cur.logo=val;
-  else if(cur&&key==='categoria')cur.category=val;
-  else if(cur&&key==='fonte')cur.sources.push({url:val,label:'Fonte '+(cur.sources.length+1)});
-  else if(cur&&cur.sources.length){const s=cur.sources[cur.sources.length-1];if(key==='nome')s.label=val;if(key==='qualidade')s.quality=val;if(key==='referer')s.referer=val;if(key==='agente')s.userAgent=val;if(key==='chave')s.key=val;}
- }
- flush();return out;
-}
-function parseM3U(text){const out=new Map();let name='',logo='',group='Canais';for(const line0 of String(text).split(/\r?\n/)){const line=line0.trim();if(line.startsWith('#EXTINF:')){name=(line.split(',').pop()||'').trim();logo=(line.match(/tvg-logo="([^"]*)"/)||[])[1]||'';group=(line.match(/group-title="([^"]*)"/)||[])[1]||'Canais';}else if(line&&!line.startsWith('#')&&name){const key=norm(name);if(!out.has(key))out.set(key,{name,logo,category:group,sources:[]});out.get(key).sources.push({url:line,label:'Fonte'});name='';}}return [...out.values()];}
-function asChannelItems(channels){
- const cats=[],by=new Map(),items=[];
- channels.forEach((c,i)=>{const label=c.category||'Canais';if(!by.has(label)){const id=String(by.size+1);by.set(label,id);cats.push({category_id:id,category_name:label,parent_id:0});}
- const id='saimo-tv-'+i;items.push({stream_id:id,name:c.name,stream_type:'live',stream_icon:c.logo||'',category_id:by.get(label),_saimo:true,_saimoSources:c.sources,_saimoCategory:label});});
- return {categories:cats,items};
-}
-async function loadChannels(){
- const key='ktv-saimo-channel-cache';
- try{const old=JSON.parse(read(key,'null'));if(old&&old.base===channelBase&&Date.now()-old.at<21600000)return old.data;}catch(_){}
- let txt='';let errors=[];
- for(const file of ['catalogo.txt','canais.txt']){try{const t=await getText(channelBase+file);if(file==='catalogo.txt')txt=t;else txt+='\n'+t;}catch(e){errors.push(e.message);}}
- const parsed=parseChannelCatalog(txt);if(!parsed.length)throw new Error('A fonte Saimo não retornou canais. Verifique CORS e se catalogo.txt está disponível. '+errors.join(' | '));
- const data=asChannelItems(parsed);write(key,JSON.stringify({base:channelBase,at:Date.now(),data}));return data;
-}
-async function vodIndex(){
- const key='ktv-saimo-vod-index';
- try{const old=JSON.parse(read(key,'null'));if(old&&old.base===vodBase&&Date.now()-old.at<1800000)return old.data;}catch(_){}
- const [idx,search]=await Promise.all([getText(vodBase+'indice.txt'),getText(vodBase+'busca.txt')]);
- const bases=[];for(const line of idx.split(/\r?\n/)){if(line.startsWith('base:')){const p=line.slice(5).trim().split(/\s+/);bases[Number(p[0])]=p.slice(1).join(' ');}}
- const rows=[];for(const line of search.split(/\r?\n/)){const p=line.split('\t');if(p.length<3||!p[0].trim())continue;rows.push({title:p[0].trim(),type:p[1]==='s'?'series':'movie',letter:p[2]||'#',year:p[3]||''});}
- const data={bases,rows};write(key,JSON.stringify({base:vodBase,at:Date.now(),data}));return data;
-}
-function itemIdLocal(i){return String(i.stream_id||i.series_id||i.id||'');}
-function makeVodItems(index,view){
- const wanted=view==='series'?'series':'movie';const rows=index.rows.filter(x=>x.type===wanted);
- const categories=[],map=new Map(),items=[];
- rows.forEach((r,n)=>{const cat=r.letter||'#';if(!map.has(cat)){const id=String(map.size+1);map.set(cat,id);categories.push({category_id:id,category_name:'Letra '+cat,parent_id:0});}
- const title=r.year&&r.title.indexOf('('+r.year+')')<0?r.title+' ('+r.year+')':r.title;
- items.push(view==='series'?{series_id:'saimo-serie-'+n,name:title,cover:'',category_id:map.get(cat),year:r.year,_saimo:true,_saimoMeta:r}:{stream_id:'saimo-filme-'+n,name:title,stream_icon:'',container_extension:'mp4',category_id:map.get(cat),year:r.year,_saimo:true,_saimoMeta:r});});
- return {categories,items};
-}
-function buildMediaUrl(value,bases){if(/^https?:\/\//i.test(value))return value;const p=value.indexOf(':');if(p<1)return '';const n=Number(value.slice(0,p));const base=bases[n];if(!base)return '';const rest=value.slice(p+1);return rest.includes('.')?base+rest:base+rest+'.mp4';}
-async function saimoMovieSources(meta){
- const idx=await vodIndex();const file='filmes-'+(meta.letter==='#'?'%23':meta.letter)+'.txt';
- const txt=await getText(vodBase+file);const target=norm(meta.title);
- for(const line of txt.split(/\r?\n/)){const p=line.split('\t');if(norm(p[0])!==target)continue;const urls=[];for(const part of p.slice(1)){const k=part.indexOf('=');if(k<1)continue;part.slice(k+1).split(',').forEach(v=>{const u=buildMediaUrl(v.trim(),idx.bases);if(u&&!urls.includes(u))urls.push(u);});}if(urls.length)return urls;}
- throw new Error('Nenhuma fonte encontrada para este filme.');
-}
-async function saimoSeriesEpisodes(meta){
- const idx=await vodIndex();const letter=meta.letter==='#'?'%23':meta.letter;
- const list=await getText(vodBase+'series-'+letter+'.txt');let series=null;
- for(const line of list.split(/\r?\n/)){const p=line.split('\t');if(p.length<4)continue;if(norm(p[0])===norm(meta.title)&&(!meta.year||p[1]===meta.year)){series={title:p[0],year:p[1],part:p[2]};break;}}
- if(!series)throw new Error('Série não encontrada na lista de episódios.');
- const txt=await getText(vodBase+'series-'+letter+'-'+series.part+'.txt');let inside=false;const episodes=[];
- for(const line of txt.split(/\r?\n/)){if(line.startsWith('@')){const p=line.slice(1).split('\t');inside=p[0]===series.title&&(p[1]===series.year||!p[1]||!series.year);continue;}if(!inside)continue;const p=line.split('\t');if(p.length<4)continue;const urls=p[3].split(',').map(x=>buildMediaUrl(x.trim(),idx.bases)).filter(Boolean);if(urls.length)episodes.push({season:Number(p[0])||1,episode:Number(p[1])||0,version:p[2]||'Dublado',urls});}
- return episodes;
-}
-async function loadSaimoView(view){
- let d;
- if(view==='canais')d=await loadChannels();
- else{const idx=await vodIndex();d=makeVodItems(idx,view);}
- const categories=d.categories.slice(),items=d.items.slice(),seen=new Set(items.map(itemIdLocal));
- try{const extra=await addonCatalogs(view);for(const m of extra){if(!m||!m.id||seen.has(String(m.id)))continue;const label=(m._addonName||'Addon Stremio')+(m._catalogGenre?' · '+m._catalogGenre:'');let cat=categories.find(c=>c.category_name===label);if(!cat){cat={category_id:String(categories.length+1),category_name:label,parent_id:0};categories.push(cat);}const item=stremioItem(view,m,cat.category_id);item._addonBase=m._addonBase;item._addonName=m._addonName;items.push(item);seen.add(String(m.id));}}catch(e){console.warn('[KamuflaTV] addons Stremio:',e);}
- cache[view]={categories,items,loaded:true,error:null};
- state.categories[view]=cache[view].categories;
- try{localStorage.setItem('ktv-catalog-v3-'+view,JSON.stringify({time:Date.now(),data:{categories:cache[view].categories,items:cache[view].items}}));}catch(_){}
-}
-const originalLoadSectionData=loadSectionData;
-loadSectionData=async function(view){
- if(['canais','filmes','series'].includes(view)){
-  try{await loadSaimoView(view);if(state.view===view)loadView();return;}
-  catch(e){cache[view].loaded=true;cache[view].error=e.message||'Falha ao carregar lista Saimo';return;}
- }
- return originalLoadSectionData(view);
-};
-const originalPlayStremio=playStremio;
-playStremio=async function(type,id,title,item,view){
- if(item&&item._saimo){
-  try{
-   let urls=[];
-   if(view==='canais')urls=(item._saimoSources||[]).map(s=>s.url).filter(Boolean);
-   else if(view==='filmes')urls=await saimoMovieSources(item._saimoMeta);
-   if(urls.length){pendingPlaySources={list:urls.map((url,i)=>({url,label:'Saimo · Fonte '+(i+1)})),index:0,ref:null};play(urls[0],title,type==='tv',item,view);return;}
-  }catch(e){alert(e.message||'Não foi possível abrir esta fonte.');return;}
- }
- return originalPlayStremio(type,id,title,item,view);
-};
-playChannelById=function(id,name){
- if(playerEPGVisible)togglePlayerEPG();
- const channel=(cache.canais.items||[]).find(ch=>itemIdLocal(ch)===String(id));
- if(channel&&channel._saimo){state.currentChannelId=String(id);store.set('kamufla-last-live-channel',{id:String(id),name:String(name||'')});rememberLiveChannel(id,name);playStremio('tv',id,name,channel,'canais');return;}
- const old=(cache.canais.items||[]).find(ch=>itemIdLocal(ch)===String(id));
- if(old&&itemCategoryBlocked(old,'canais')&&!promptParental(old,'canais'))return;
- state.currentChannelId=String(id);playStremio('tv',String(id),name,{stream_id:id,name:name},'canais');
-};
-window.playChannelById=playChannelById;
-const originalOpenItem=openItem;
-openItem=async function(item,view){
- if(!item||!item._saimo)return originalOpenItem(item,view);
- view=view||item._view||(item.series_id?'series':'filmes');
- if(itemCategoryBlocked(item,view)&&!promptParental(item,view))return;
- const modal=$('modal');const safe=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- if(view==='filmes'){
-  modal.innerHTML='<div class="modal-box"><button class="close-btn" id="saimoClose">✕</button><h2>'+safe(item.name)+'</h2><p>Catálogo Saimo · Filme</p><button class="btn-claro" id="saimoPlay">▶ Reproduzir</button></div>';modal.style.display='flex';
-  $('saimoClose').onclick=()=>modal.style.display='none';$('saimoPlay').onclick=async()=>{modal.style.display='none';await playStremio('movie',itemIdLocal(item),item.name,item,'filmes');};return;
- }
- modal.innerHTML='<div class="modal-box"><button class="close-btn" id="saimoClose">✕</button><h2>'+safe(item.name)+'</h2><p>Carregando temporadas e episódios…</p><div id="saimoEpisodes"></div></div>';modal.style.display='flex';$('saimoClose').onclick=()=>modal.style.display='none';
- try{const eps=await saimoSeriesEpisodes(item._saimoMeta);const root=$('saimoEpisodes');if(!root)return;const seasons=[...new Set(eps.map(e=>e.season))].sort((a,b)=>a-b);root.innerHTML=seasons.map(season=>'<h3>Temporada '+season+'</h3>'+eps.filter(e=>e.season===season).map(e=>'<button class="cat-btn" data-saimo-ep="'+e.season+'-'+e.episode+'">E'+e.episode+' · '+safe(e.version)+'</button>').join(' ')).join('');root.querySelectorAll('[data-saimo-ep]').forEach(btn=>btn.onclick=()=>{const p=btn.dataset.saimoEp.split('-').map(Number);const ep=eps.find(e=>e.season===p[0]&&e.episode===p[1]);if(ep&&ep.urls.length){modal.style.display='none';pendingPlaySources={list:ep.urls.map((url,i)=>({url,label:'Saimo · Fonte '+(i+1)})),index:0,ref:null};play(ep.urls[0],item.name+' · T'+p[0]+'E'+p[1],false,item,'series');}});if(!eps.length)root.textContent='Nenhum episódio disponível.';}
- catch(e){const root=$('saimoEpisodes');if(root)root.textContent=e.message||'Erro ao carregar episódios.';}
-};
-function saveAddons(){write(K.addons,JSON.stringify(addons));}
-async function validateAddon(url){const base=trimBase(url);const m=await getJSON(base+'manifest.json');if(!m||!m.id||!Array.isArray(m.catalogs))throw new Error('Manifest Stremio inválido ou sem catálogos.');return {url:base,name:m.name||m.id,id:m.id,manifest:m,enabled:true};}
-async function addonCatalogs(view){
- const type=({canais:'tv',filmes:'movie',series:'series'})[view];const all=[];const active=[{url:STREMIO_ADDON,name:'Addon padrão FrostStream'},...cleanAddons()];
- for(const a of active){let man=a.manifest;try{if(!man)man=await getJSON(a.url+'manifest.json');}catch(_){continue;}
-  const cats=(man.catalogs||[]).filter(c=>c.type===type);for(const c of cats){const genres=((c.extra||[]).find(x=>x.name==='genre')||{}).options||[''];for(const genre of genres.slice(0,15)){const path='/catalog/'+type+'/'+c.id+(genre?'/genre='+encodeURIComponent(genre):'')+'.json';try{const data=await getJSON(a.url+path);(data.metas||[]).forEach(m=>all.push({...m,_addonBase:a.url,_addonName:a.name,_catalogGenre:genre}));}catch(_){}}}
- }
- return all;
-}
-const originalStremioInfo=stremioInfo;
-stremioInfo=async function(kind,item){const base=item&&item._addonBase;if(base){try{const d=await getJSON(trimBase(base)+'meta/'+kind+'/'+encodeURIComponent(itemIdLocal(item))+'.json');if(d&&d.meta)return {info:{plot:d.meta.description||'',genre:(d.meta.genres||[]).join(', '),rating:d.meta.imdbRating||'',year:d.meta.year||''},episodes:{}};}catch(_){}}
- return originalStremioInfo(kind,item);
-};
-const originalStremioStreams=stremioStreams;
-stremioStreams=async function(type,id){const item=[...(cache.canais.items||[]),...(cache.filmes.items||[]),...(cache.series.items||[])].find(x=>itemIdLocal(x)===String(id));const bases=item&&item._addonBase?[item._addonBase]:cleanAddons().map(a=>a.url);let streams=[];for(const base of bases){try{const d=await getJSON(trimBase(base)+'stream/'+type+'/'+encodeURIComponent(id)+'.json');streams.push(...(d.streams||[]));}catch(_){}}if(!streams.length)return originalStremioStreams(type,id);return streams.filter(s=>s&&s.url&&/^https?:/i.test(s.url)).filter((s,i,a)=>a.findIndex(x=>x.url===s.url)===i);};
-function attachSettings(){
- const modal=$('modal');if(!modal)return;const box=modal.querySelector('.modal-box');if(!box||box.querySelector('#ktvSourceSettings'))return;
- const panel=document.createElement('section');panel.id='ktvSourceSettings';panel.style.cssText='margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--soft)';
- panel.innerHTML='<h3 style="margin:0 0 8px;font-size:.9rem">📡 Fontes de conteúdo</h3><label style="display:block;font-size:.72rem;margin:7px 0">Lista de canais Saimo<input id="ktvChannelsUrl" style="width:100%;margin-top:4px" value="'+channelBase+'"></label><label style="display:block;font-size:.72rem;margin:7px 0">Lista de filmes e séries Saimo<input id="ktvVodUrl" style="width:100%;margin-top:4px" value="'+vodBase+'"></label><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><input id="ktvAddonUrl" placeholder="URL do manifest.json do addon Stremio" style="flex:1;min-width:180px"><button class="cat-btn" id="ktvAddAddon">Adicionar addon</button></div><div id="ktvAddonList" style="font-size:.72rem"></div><button class="cat-btn" id="ktvSaveSources" style="margin-top:9px">Salvar fontes e atualizar</button><p id="ktvSourceStatus" style="font-size:.68rem;color:var(--muted);margin:7px 0 0">As listas são carregadas sob demanda e armazenadas em cache.</p>';
- box.appendChild(panel);
- const list=()=>{const root=$('ktvAddonList');root.innerHTML=addons.length?addons.map((a,i)=>'<div style="display:flex;gap:7px;align-items:center;padding:5px 0;border-top:1px solid var(--border)"><label style="flex:1;overflow-wrap:anywhere"><input type="checkbox" data-addon-toggle="'+i+'" '+(a.enabled===false?'':'checked')+'> '+(a.name||a.url)+'</label><button class="cat-btn" data-addon-remove="'+i+'">Remover</button></div>').join(''):'Nenhum addon adicional cadastrado.';root.querySelectorAll('[data-addon-toggle]').forEach(el=>el.onchange=()=>{addons[+el.dataset.addonToggle].enabled=el.checked;saveAddons();});root.querySelectorAll('[data-addon-remove]').forEach(el=>el.onclick=()=>{addons.splice(+el.dataset.addonRemove,1);saveAddons();list();});};list();
- $('ktvAddAddon').onclick=async()=>{const url=$('ktvAddonUrl').value.trim();if(!url)return;const status=$('ktvSourceStatus');status.textContent='Validando manifest…';try{const a=await validateAddon(url);if(addons.some(x=>x.url===a.url))throw new Error('Este addon já está cadastrado.');addons.push(a);saveAddons();$('ktvAddonUrl').value='';list();status.textContent='Addon adicionado: '+a.name;}catch(e){status.textContent='Não foi possível adicionar: '+e.message;}};
- $('ktvSaveSources').onclick=()=>{channelBase=trimBase($('ktvChannelsUrl').value);vodBase=trimBase($('ktvVodUrl').value);write(K.channels,channelBase);write(K.vod,vodBase);['canais','filmes','series'].forEach(v=>{cache[v].loaded=false;cache[v].loading=false;cache[v].error=null;});['ktv-saimo-channel-cache','ktv-saimo-vod-index','ktv-catalog-v3-canais','ktv-catalog-v3-filmes','ktv-catalog-v3-series'].forEach(k=>{try{localStorage.removeItem(k);}catch(_){}});$('ktvSourceStatus').textContent='Fontes salvas. Abra Canais, Filmes ou Séries para carregar.';};
-}
-const originalSettings=renderSettingsModal;
-renderSettingsModal=function(){originalSettings();attachSettings();};
-document.addEventListener('click',e=>{if(e.target&&e.target.id==='btnSettings')setTimeout(attachSettings,0);});
-window.KTVSources={reload:async view=>{cache[view].loaded=false;cache[view].loading=true;await loadSectionData(view);cache[view].loading=false;if(state.view===view)loadView();},getAddons:()=>cleanAddons().map(a=>({name:a.name,url:a.url}))};
-})();
-</script>
+
 
 </body>
 </html>
