@@ -2033,17 +2033,9 @@ function stremioItem(view, m, categoryId){
     : {...base, series_id:m.id, cover:m.poster || ''};
 }
 async function loadSectionData(view){
+  // O carregamento real de Saimo + Addons é conectado no bloco de fontes abaixo.
+  // Não apagar caches nem configurações do usuário durante a navegação.
   if(!['canais','filmes','series'].includes(view)) return;
-  // Catálogos desativados: não consultar Xtream, Stremio ou listas externas.
-  cache[view].categories=[];
-  cache[view].items=[];
-  cache[view].loaded=true;
-  cache[view].loading=false;
-  cache[view].error=null;
-  if(state.categories) state.categories[view]=[];
-  try{
-    ['ktv-catalog-v3-canais','ktv-catalog-v3-filmes','ktv-catalog-v3-series','ktv-saimo-channel-cache','ktv-saimo-vod-index','ktv-saimo-channels-url','ktv-saimo-vod-url','ktv-stremio-addons-v1','kamufla-last-live-channel','kamufla-recent-live-channels'].forEach(k=>localStorage.removeItem(k));
-  }catch(_){}
 }
 async function stremioInfo(kind, item){
   const id = encodeURIComponent(itemId(item));
@@ -3050,6 +3042,19 @@ function tryNextPlayerSource(reason){
     play(list[next].url, state.currentTitle, state.currentIsLive, state.currentItem, state.currentMediaView, pendingPlaySources.resumeAt > 0);
   }, 0);
   return true;
+}
+if(!window.__ktvVideoErrorFallback){
+  window.__ktvVideoErrorFallback=true;
+  video.addEventListener('error',()=>{
+    if(state.currentPlaybackSwitch||state.player||$('playerModal').style.display!=='flex')return;
+    setTimeout(()=>{
+      if(state.player||$('playerModal').style.display!=='flex')return;
+      if(!tryNextPlayerSource('erro do vídeo HTML5')){
+        const note=$('playerCapabilityNote');
+        if(note)note.textContent='Esta fonte não é compatível com a reprodução direta neste navegador. Abra Fontes e tente outra opção.';
+      }
+    },250);
+  });
 }
 function playChannelById(id, name){
   if(playerEPGVisible)togglePlayerEPG();
@@ -4162,6 +4167,30 @@ stremioInfo=async function(kind,item){
   return ktvOriginalStremioInfo(kind,item);
 };
 const ktvOriginalPlayStremio=playStremio;
+async function ktvResolvePlayableStreams(type,id,item){
+  const candidates=[];
+  const add=(url,name)=>{url=ktvBase(url);if(!url||/cinemeta/i.test(url))return;if(!candidates.some(x=>x.url===url))candidates.push({url,name:name||'Addon'});};
+  if(item&&item._addonBase)add(item._addonBase,item._addonName);
+  ktvActiveAddons().forEach(a=>add(a.url,a.name));
+  if(!candidates.length)add(STREMIO_ADDON,'FrostStream');
+  const results=await Promise.all(candidates.map(async a=>{
+    try{
+      const d=await stremioGet(a.url,'/stream/'+type+'/'+encodeURIComponent(id)+'.json');
+      return ((d&&d.streams)||[]).filter(x=>x&&typeof x.url==='string'&&/^https?:\/\//i.test(x.url)).map(x=>({...x,_provider:a.name}));
+    }catch(_){return [];}
+  }));
+  const all=results.flat(),seen=new Set();
+  const unique=all.filter(x=>{if(seen.has(x.url))return false;seen.add(x.url);return true;});
+  const rank=x=>{
+    const u=String(x.url||'').toLowerCase(),bad=x.behaviorHints&&x.behaviorHints.notWebReady?4:0;
+    if(/\.m3u8(?:[?#]|$)/i.test(u))return bad;
+    if(/\.(mp4|webm)(?:[?#]|$)/i.test(u))return 1+bad;
+    if(/\.mkv(?:[?#]|$)/i.test(u))return 5+bad;
+    if(/\.ts(?:[?#]|$)/i.test(u))return 7+bad;
+    return 2+bad;
+  };
+  return unique.sort((a,b)=>rank(a)-rank(b));
+}
 playStremio=async function(type,id,title,item,view){
   if(item&&item._saimo){
     try{
@@ -4175,17 +4204,13 @@ playStremio=async function(type,id,title,item,view){
       play(sources[0].url,title,type==='tv',item,view);return;
     }catch(e){window.alert(e.message||'Não foi possível abrir esta fonte.');return;}
   }
-  if(item&&item._addonBase){
-    try{
-      const d=await stremioGet(ktvBase(item._addonBase),'/stream/'+type+'/'+encodeURIComponent(id)+'.json');
-      const streams=(d.streams||[]).filter(x=>x&&x.url&&/^https?:\/\//i.test(x.url));
-      if(!streams.length)throw new Error('O addon não retornou fontes para este conteúdo.');
-      const list=streams.map((x,i)=>({url:x.url,label:stremioSourceLabel(x,i)}));
-      pendingPlaySources={list,index:0,ref:{type,id:String(id)}};
-      play(list[0].url,title,type==='tv',item,view);return;
-    }catch(e){window.alert(e.message||'Falha ao consultar o addon.');return;}
-  }
-  return ktvOriginalPlayStremio(type,id,title,item,view);
+  try{
+    const streams=await ktvResolvePlayableStreams(type,id,item);
+    if(!streams.length)throw new Error('Nenhum addon habilitado retornou uma fonte de vídeo para este conteúdo. Confira Configurações > Listas e fontes.');
+    const list=streams.map((x,i)=>({url:x.url,label:stremioSourceLabel(x,i)+(x._provider?' · '+x._provider:'')}));
+    pendingPlaySources={list,index:0,ref:{type,id:String(id)}};
+    play(list[0].url,title,type==='tv',item,view);
+  }catch(e){window.alert(e.message||'Falha ao localizar uma fonte reproduzível.');}
 };
 const ktvOriginalPlayChannelById=playChannelById;
 playChannelById=function(id,name){
