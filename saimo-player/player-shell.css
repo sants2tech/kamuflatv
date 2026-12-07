@@ -6,3 +6,49 @@
 .saimo-shell-close:hover,.saimo-shell-close:focus-visible{background:#e60000;border-color:#e60000;outline:2px solid rgba(230,0,0,.35)}
 .saimo-shell .eg-fundo,.saimo-shell .eg-overlay{z-index:10020}
 @media(max-width:600px){.saimo-shell-close{right:10px;top:10px;width:36px;height:36px;font-size:26px}}
+
+/* Identidade KamuflaTV: superfícies grafite e acento vermelho, preservando o motor Saimo. */
+.saimo-shell .video-glass-controlbar{
+  background:rgba(9,11,16,.9)!important;
+  border-color:rgba(230,0,0,.28)!important;
+  box-shadow:0 16px 40px rgba(0,0,0,.56),inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
+.saimo-shell .control-btn:hover,
+.saimo-shell .control-btn:focus-visible{
+  background:rgba(230,0,0,.18)!important;
+  border-color:rgba(230,0,0,.58)!important;
+  color:#fff!important;
+}
+.saimo-shell .control-btn.active{
+  background:rgba(230,0,0,.2)!important;
+  color:#ff4545!important;
+}
+.saimo-shell .program-progress-fill{
+  background:linear-gradient(90deg,#e60000,#ff4545)!important;
+}
+.saimo-shell .program-progress-fill:after{
+  background:#ff4545!important;
+  box-shadow:0 0 10px rgba(230,0,0,.75)!important;
+}
+.saimo-shell .program-now-badge,
+.saimo-shell .eg-ao-vivo,
+.saimo-shell .eg-assistir{
+  background:linear-gradient(135deg,#e60000,#a90000)!important;
+  color:#fff!important;
+}
+.saimo-shell .source-badge-mac:hover,
+.saimo-shell .source-badge-mac.active{
+  border-color:#e60000!important;
+}
+.saimo-shell .eg-prog.selecionado,
+.saimo-shell .eg-prog:focus-visible{
+  border-color:#e60000!important;
+  outline-color:rgba(230,0,0,.45)!important;
+}
+.saimo-shell .eg-prog.no-ar .eg-prog-progresso{
+  background:rgba(230,0,0,.32)!important;
+}
+.saimo-shell .eg-detalhes-fechar:hover,
+.saimo-shell .eg-assistir:hover{
+  filter:brightness(1.12);
+}
