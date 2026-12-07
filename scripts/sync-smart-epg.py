@@ -24,6 +24,7 @@ TIMEOUT = 90
 MIN_CHANNELS = 100
 MIN_PROGRAMMES = 1000
 MAX_AGE_HOURS = 48
+# Janela publicada: ontem, hoje e os dois dias seguintes.
 EPG_DAYS = 4
 LOCAL_TZ = ZoneInfo("America/Sao_Paulo")
 
