@@ -280,8 +280,8 @@ def main() -> int:
     }
 
     atomic_write(OUT / "epg-stremio.json", json.dumps(epg, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
-    atomic_write(OUT / "biblioteca_canais.json", (json.dumps(library, ensure_ascii=False, separators=(",", ":")) + "\\n").encode("utf-8"))
-    atomic_write(OUT / "status.json", (json.dumps(status, ensure_ascii=False, indent=2) + "\\n").encode("utf-8"))
+    atomic_write(OUT / "biblioteca_canais.json", (json.dumps(library, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
+    atomic_write(OUT / "status.json", (json.dumps(status, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
     print(json.dumps(status, ensure_ascii=False, indent=2))
     return 0
