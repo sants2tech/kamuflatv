@@ -1,4 +1,5 @@
 name: Build Saimo player bundle
+# Build disparado para publicar a correção de associação do EPG.
 
 on:
   push:
