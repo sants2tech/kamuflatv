@@ -2271,7 +2271,7 @@ function ktvEventCard(e){
  const day=ktvEventDayOffset(e.date),dateLabel=day===0?'Hoje':day===1?'Amanhã':new Date(e.date).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'});
  const live=e.state==='in',score=(e.home.score!==''||e.away.score!==''),providers=Array.isArray(e.broadcasts)?e.broadcasts:[];
  const team=(t)=>'<div class="ktv-event-team">'+(t.logo?'<img src="'+esc(t.logo)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">':'')+'<strong>'+esc(t.name)+'</strong></div>';
- return '<article class="ktv-event-card" data-event-id="'+esc(e.id)+'"><div class="ktv-event-meta"><span>'+esc(e.league)+'</span><span class="'+(live?'is-live':'')+'">'+(live?'● ':'')+esc(e.status)+'</span></div><div class="ktv-event-match">'+team(e.home)+'<div class="ktv-event-score">'+(score?'<b>'+esc(e.home.score||'0')+'</b><small>×</small><b>'+esc(e.away.score||'0')+'</b>':'<small>'+esc(dateLabel)+' · '+esc(time)+'</small>')+'</div>'+team(e.away)+'</div><div class="ktv-event-foot"><span>'+esc(dateLabel)+' · '+esc(time)+(e.detail?' · '+esc(e.detail):'')+'</span></div><div class="ktv-event-broadcast"><strong>Onde assistir</strong><span>'+(providers.length?providers.map(esc).join(' · '):'Consulte os canais disponíveis para esta partida')+'</span></div></article>';
+ return '<article class="ktv-event-card" data-event-id="'+esc(e.id)+'"><div class="ktv-event-meta"><span>'+esc(e.league)+'</span><span class="'+(live?'is-live':'')+'">'+(live?'● ':'')+esc(e.status)+'</span></div><div class="ktv-event-match">'+team(e.home)+'<div class="ktv-event-score">'+(score?'<b>'+esc(e.home.score||'0')+'</b><small>×</small><b>'+esc(e.away.score||'0')+'</b>':'<small>'+esc(dateLabel)+' · '+esc(time)+'</small>')+'</div>'+team(e.away)+'</div><div class="ktv-event-foot"><span>'+esc(dateLabel)+' · '+esc(time)+(e.detail?' · '+esc(e.detail):'')+'</span></div><div class="ktv-event-broadcast"><strong>Onde assistir</strong><span>'+(providers.length?providers.map(esc).join(' · '):'Consulte os canais disponíveis para esta partida')+'</span></div><button type="button" class="ktv-event-watch" data-event-watch="'+esc(e.id)+'">▶ Assistir pela minha lista</button></article>';
 }
 function ktvEventsRender(message=''){
  const container=$('conteudos');if(!container||state.view!=='eventos')return;
@@ -2283,6 +2283,7 @@ function ktvEventsRender(message=''){
  const refresh=$('ktvEventsRefresh');if(refresh)refresh.onclick=()=>ktvFetchEvents(true);
  container.querySelectorAll('[data-event-filter]').forEach(b=>b.onclick=()=>{ktvEventsFilter=b.dataset.eventFilter;ktvEventsRender();});
  const league=$('ktvEventsLeague');if(league)league.onchange=()=>{ktvEventsLeague=league.value;ktvEventsRender();};
+ container.querySelectorAll('[data-event-watch]').forEach(button=>button.onclick=()=>ktvOpenEventChannels(button.dataset.eventWatch));
  
 }
 async function ktvLoadEventTV(event){
@@ -2344,7 +2345,7 @@ async function ktvOpenEventChannels(eventId){
   if(closed)return;
   const q=ktvEventNorm(search.value),providers=event.broadcasts||[];
   const ranked=channels.map(ch=>({ch,score:providers.reduce((best,name)=>Math.max(best,ktvChannelMatchScore(itemName(ch),name)),0)}))
-   .filter(x=>!q||ktvEventNorm(itemName(x.ch)).includes(q)||providers.some(n=>ktvEventNorm(n).includes(q)))
+   .filter(x=>q?ktvEventNorm(itemName(x.ch)).includes(q):x.score>0)
    .sort((a,b)=>b.score-a.score).slice(0,60);
   results.innerHTML=ranked.length?ranked.map(({ch,score})=>'<button type="button" class="ktv-event-channel-option" data-play-channel="'+esc(itemId(ch))+'">'+(itemImg(ch)?'<img src="'+esc(itemImg(ch))+'" alt="" loading="lazy">':'')+'<span>'+esc(itemName(ch))+'</span><small>'+(score===100?'✓ Nome exato':score>=65?'Possível correspondência':'▶ Assistir')+'</small></button>').join(''):'<p class="ktv-events-message">Nenhum canal encontrado na sua lista. Adicione a emissora ou procure outro nome.</p>';
   results.querySelectorAll('[data-play-channel]').forEach(b=>b.onclick=()=>{const ch=channels.find(x=>String(itemId(x))===b.dataset.playChannel);if(!ch)return;modal.style.display='none';playChannelById(itemId(ch),itemName(ch));});
