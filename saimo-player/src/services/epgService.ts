@@ -37,13 +37,13 @@ async function loadSaimoGuide() {
       const tables: SaimoTables = { meuguia: {}, guiadetv: {} };
       if (tablesResponse.ok) {
         const text = await tablesResponse.text();
-        for (const line of text.split(/\\r?\\n/)) {
+        for (const line of text.split(/\r?\n/)) {
           if (!line.trim() || line.trimStart().startsWith('#')) continue;
-          const [kind, channelName = '', value = ''] = line.split('\\t').map(part => part.trim());
+          const [kind, channelName = '', value = ''] = line.split('\t').map(part => part.trim());
           if (!channelName || !value) continue;
           if (kind === 'meuguia') tables.meuguia[normalise(channelName)] = value;
           if (kind === 'guiadetv') {
-            const slug = value.match(/(?:guiadetv\\.com\\/canal\\/)?([^/?#]+)\\/?$/i)?.[1] || value;
+            const slug = value.match(/(?:guiadetv\.com\/canal\/)?([^/?#]+)\/?$/i)?.[1] || value;
             tables.guiadetv[normalise(channelName)] = slug;
           }
         }
