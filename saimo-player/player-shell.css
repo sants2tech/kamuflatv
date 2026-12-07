@@ -1,0 +1,8 @@
+#saimoPlayerRoot{position:relative;z-index:10000}
+.saimo-shell{position:fixed;inset:0;z-index:10000;background:#000;overflow:hidden;color:#fff}
+.saimo-shell .video-player-container{width:100%;height:100%;min-height:100vh;background:#000}
+.saimo-shell .video-element{width:100%;height:100%;object-fit:contain;background:#000}
+.saimo-shell-close{position:fixed;right:18px;top:14px;z-index:2147483000;width:42px;height:42px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(10,14,20,.72);color:#fff;font:300 30px/1 system-ui;cursor:pointer;backdrop-filter:blur(14px)}
+.saimo-shell-close:hover,.saimo-shell-close:focus-visible{background:#e60000;border-color:#e60000;outline:2px solid rgba(230,0,0,.35)}
+.saimo-shell .eg-fundo,.saimo-shell .eg-overlay{z-index:10020}
+@media(max-width:600px){.saimo-shell-close{right:10px;top:10px;width:36px;height:36px;font-size:26px}}
