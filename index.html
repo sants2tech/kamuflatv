@@ -3208,7 +3208,17 @@ video.addEventListener('playing',()=>{clearTimeout(playerStallTimer);clearTimeou
  * outra fonte, gira sozinha para a próxima (no máximo uma vez por fonte);
  * se não houver, mostra uma mensagem clara com "Tentar novamente" em vez
  * da tela preta silenciosa. Se o vídeo voltar a andar, o aviso some
- * sozinho. Não mexe no bundle do Saimo nem na grade de programação. */
+ * sozinho. Não mexe no bundle do Saimo nem na grade de programação.
+ * Correção 2026-12-08 (Band): o watchdog antigo zerava o relógio a cada
+ * tick enquanto o vídeo estava pausado, e a Band trava justamente pausada
+ * em 00:00 (o manifesto não carrega / o autoplay não arranca), então ele
+ * nunca disparava — diferente do Dragon Ball, cujo vídeo não estava
+ * pausado e travou em 01:15. Agora, pausado sem nunca ter começado conta
+ * como travamento; só pausa DEPOIS de já ter tocado é tratada como pausa
+ * do usuário. O watchdog também arma em playChannelById (todas as
+ * aberturas, inclusive a retomada automática), observa só o vídeo
+ * visível na tela e desarma ao fechar o player, para o cartão não ficar
+ * preso na página inicial depois do Esc. */
 const KTV_STALL_START_MS = 25000;
 const KTV_STALL_FROZEN_MS = 25000;
 let ktvStallWatch = {channelId:null, channelName:'', startedAt:0, lastAdvanceAt:0, lastTime:-1, autoTries:0, shown:false, suppressed:false};
@@ -3216,10 +3226,40 @@ let ktvStallInterval = null;
 function ktvStallActiveVideo(){
   const root = document.getElementById('saimoPlayerRoot');
   const saimo = root ? root.querySelector('video') : null;
-  if(saimo && saimo.closest('.saimo-shell')) return {video:saimo, saimo:true};
+  if(saimo){
+    const shell = saimo.closest('.saimo-shell');
+    // O vídeo só conta se o player Saimo estiver de fato na tela: um <video>
+    // que ficou no DOM depois de o player fechar (ou escondido) não é o vídeo
+    // que o usuário está vendo, e observá-lo deixaria o cartão de erro preso
+    // na página inicial depois de fechar o player.
+    if(shell && shell.getBoundingClientRect().width > 0) return {video:saimo, saimo:true};
+  }
   const modal = $('playerModal');
   if(modal && modal.style.display === 'flex') return {video:video, saimo:false};
   return null;
+}
+function ktvStallDisarm(){
+  ktvStallWatch.channelId = null;
+  ktvStallWatch.channelName = '';
+  ktvStallWatch.startedAt = 0;
+  ktvStallWatch.lastAdvanceAt = 0;
+  ktvStallWatch.lastTime = -1;
+  ktvStallWatch.autoTries = 0;
+  ktvStallWatch.suppressed = false;
+  ktvStallHideOverlay();
+}
+let ktvStallCloseObserver = null;
+function ktvStallWatchPlayerClose(){
+  // O player Saimo fecha por conta própria (Esc, botão ×) sem passar pelo
+  // closePlayer do legado: observa a remoção do .saimo-shell e desarma o
+  // watchdog na hora, para o cartão não ficar sobre a página inicial.
+  if(ktvStallCloseObserver) return;
+  const root = document.getElementById('saimoPlayerRoot');
+  if(!root || typeof MutationObserver === 'undefined') return;
+  ktvStallCloseObserver = new MutationObserver(() => {
+    if(ktvStallWatch.shown && !root.querySelector('.saimo-shell')) ktvStallDisarm();
+  });
+  ktvStallCloseObserver.observe(root, {childList:true});
 }
 function ktvStallChannelSources(){
   const channel = (cache.canais.items || []).find(ch => String(itemId(ch)) === String(state.currentChannelId));
@@ -3241,6 +3281,7 @@ function ktvStallArm(channelId, channelName){
   ktvStallWatch.shown = false;
   ktvStallWatch.suppressed = false;
   ktvStallHideOverlay();
+  ktvStallWatchPlayerClose();
   if(!ktvStallInterval) ktvStallInterval = setInterval(ktvStallTick, 2000);
 }
 function ktvStallHideOverlay(){
@@ -3308,22 +3349,51 @@ function ktvStallTryNextSource(manual){
   return false;
 }
 function ktvStallTick(){
+  // Rede de segurança: se um canal abriu por um caminho que não armou o
+  // watchdog (retomada automática, guia, troca interna do Saimo), arma aqui
+  // em vez de deixar o travamento sem ninguém observando.
+  if(!ktvStallWatch.channelId && state.currentChannelId && ktvStallActiveVideo()){
+    ktvStallArm(state.currentChannelId, state.currentTitle || '');
+  }
   if(!ktvStallWatch.channelId) return;
   const active = ktvStallActiveVideo();
-  if(!active){ ktvStallHideOverlay(); return; }
+  if(!active){
+    // Player fechado: desarma de vez (o cartão não pode ficar na página
+    // inicial). Dá uns segundos de folga logo após armar, porque o Saimo
+    // monta o vídeo de forma assíncrona depois do api.open.
+    if(ktvStallWatch.shown || Date.now() - ktvStallWatch.startedAt > 5000) ktvStallDisarm();
+    return;
+  }
   if(String(state.currentChannelId) && String(state.currentChannelId) !== String(ktvStallWatch.channelId)){
     ktvStallArm(state.currentChannelId, state.currentTitle || ktvStallWatch.channelName); return;
   }
+  // Aba escondida não conta como travamento: o navegador pausa o vídeo e o
+  // relógio fica parado por motivos alheios à fonte.
+  if(document.hidden){ ktvStallWatch.lastAdvanceAt = Date.now(); return; }
   const v = active.video;
-  if(!v || v.paused){ ktvStallWatch.lastAdvanceAt = Date.now(); return; }
-  const t = Number(v.currentTime) || 0;
   const now = Date.now();
-  if(v.readyState >= 2 && t > 0.1 && t > ktvStallWatch.lastTime + 0.2){
-    ktvStallWatch.lastTime = t; ktvStallWatch.lastAdvanceAt = now; ktvStallWatch.autoTries = 0;
-    if(ktvStallWatch.shown) ktvStallHideOverlay();
-    return;
+  // "Nunca começou" = o relógio nunca avançou desde que o canal abriu. É o
+  // caso da Band: fica em 00:00, pausado, sem quadro nenhum.
+  const neverStarted = ktvStallWatch.lastTime <= 0.1;
+  if(v && !v.paused){
+    const t = Number(v.currentTime) || 0;
+    if(v.readyState >= 2 && t > 0.1 && t > ktvStallWatch.lastTime + 0.2){
+      ktvStallWatch.lastTime = t; ktvStallWatch.lastAdvanceAt = now; ktvStallWatch.autoTries = 0;
+      if(ktvStallWatch.shown) ktvStallHideOverlay();
+      return;
+    }
+    if(t > ktvStallWatch.lastTime) ktvStallWatch.lastTime = t;
+  } else if(v && v.paused && !neverStarted){
+    // Pausou DEPOIS de já ter tocado: pausa do usuário, não travamento.
+    // (No ao vivo o Saimo volta a tocar sozinho; no legado o botão de pausa
+    // é do usuário.) Não conta como stall.
+    ktvStallWatch.lastAdvanceAt = now; return;
   }
-  if(t > ktvStallWatch.lastTime) ktvStallWatch.lastTime = t;
+  // A partir daqui o vídeo não está avançando: pausado sem nunca ter
+  // começado (Band em 00:00), sem elemento de vídeo, ou tocando com o
+  // relógio congelado (Dragon Ball em 01:15). Em nenhum desses casos o
+  // relógio pode ser zerado — antes, o `v.paused` zerava lastAdvanceAt a
+  // cada tick e o watchdog nunca disparava para a Band.
   if(now - ktvStallWatch.startedAt < KTV_STALL_START_MS) return;
   if(now - ktvStallWatch.lastAdvanceAt < KTV_STALL_FROZEN_MS) return;
   if(ktvStallWatch.shown || ktvStallWatch.suppressed) return;
@@ -3430,6 +3500,7 @@ function playChannelById(id, name){
   state.currentChannelId=String(id);
   store.set('kamufla-last-live-channel',{id:String(id),name:String(name||'')});
   rememberLiveChannel(id,name);
+  ktvStallArm(id, name);
   if(window.KamuflaSaimoPlayer)void abrirCanalNoPlayerSaimo(channel||{stream_id:id,name:name||'Canal'});
   else playStremio('tv',String(id),name,{stream_id:id,name:name},'canais');
 }
@@ -3874,6 +3945,7 @@ $('btnPlayPause').onclick = () => {
   else { video.pause(); $('btnPlayPause').innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-icon icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>`; }
 };
 $('closePlayer').onclick = () => {
+  ktvStallDisarm();
   video.pause();
   if(state.player){ try{ state.player.destroy(); }catch(_){} } state.player = null;
   video.removeAttribute('src'); video.load();
@@ -4022,6 +4094,10 @@ document.addEventListener('click',e=>{if(!e.target.closest('#longPressMenu')&&!e
 
 function isRemoteBackKey(e){return ['Escape','Backspace','BrowserBack','GoBack','Back'].includes(e.key)||[4,8,27,166,461,10009,412].includes(e.keyCode);}
 function exitPlayerToHome(){
+  // O player Saimo fecha por conta própria no Esc e não passa pelo
+  // closePlayer: desarma o watchdog aqui para o cartão de erro não ficar
+  // sobre a página inicial.
+  ktvStallDisarm();
   if($('playerModal').style.display==='flex') $('closePlayer').click();
   playerEPGVisible=false;
   state.categoryId=null;
@@ -4756,7 +4832,7 @@ playStremio=async function(type,id,title,item,view){
 const ktvOriginalPlayChannelById=playChannelById;
 playChannelById=function(id,name){
   const channel=(cache.canais.items||[]).find(ch=>itemId(ch)===String(id));
-  if(channel&&channel._saimo){if(playerEPGVisible)togglePlayerEPG();state.currentChannelId=String(id);store.set('kamufla-last-live-channel',{id:String(id),name:String(name||itemName(channel))});rememberLiveChannel(id,name);void abrirCanalNoPlayerSaimo(channel);return;}
+  if(channel&&channel._saimo){if(playerEPGVisible)togglePlayerEPG();state.currentChannelId=String(id);store.set('kamufla-last-live-channel',{id:String(id),name:String(name||itemName(channel))});rememberLiveChannel(id,name);ktvStallArm(id,name);void abrirCanalNoPlayerSaimo(channel);return;}
   const addon=channel&&channel._addonBase?channel:null;
   if(addon){if(playerEPGVisible)togglePlayerEPG();state.currentChannelId=String(id);playStremio('tv',id,name||itemName(channel),channel,'canais');return;}
   return ktvOriginalPlayChannelById(id,name);
