@@ -3191,6 +3191,151 @@ video.addEventListener('waiting',()=>{
   },1400);
 });
 video.addEventListener('playing',()=>{clearTimeout(playerStallTimer);clearTimeout(window.__ktvLiveStartWatchdog);});
+/* ===== Watchdog geral de arranque do player (tela preta silenciosa) =====
+ * Por que ele existe: o player Saimo já tem um relógio próprio de 12 s, e o
+ * player legado outro de 18 s, mas nenhum dos dois cobre o caso que os testes
+ * ao vivo de 2026-12-08 mostraram — o vídeo fica preto, sem áudio e sem erro
+ * na tela, com o tempo congelado, e nada acontece. Isso vale para qualquer
+ * canal, não só para 24H Dragon Ball e Band (ambos de fonte única): o erro
+ * do Saimo é apagado a cada `timeupdate`, e o relógio legado só dispara
+ * quando o vídeo nunca começou (currentTime < 1), nunca quando ele começa
+ * e depois trava. Este watchdog, no index.html, observa o vídeo que está
+ * de fato na tela — o do Saimo (#saimoPlayerRoot video) ou o legado
+ * (#video) — pelo avanço do relógio, não por eventos de erro.
+ * Comportamento: 25 s de tolerância desde a abertura do canal (canais
+ * saudáveis levaram 20-30 s para aparecer no teste ao vivo) e 25 s de
+ * imagem congelada depois disso. Em travamento confirmado: se houver
+ * outra fonte, gira sozinha para a próxima (no máximo uma vez por fonte);
+ * se não houver, mostra uma mensagem clara com "Tentar novamente" em vez
+ * da tela preta silenciosa. Se o vídeo voltar a andar, o aviso some
+ * sozinho. Não mexe no bundle do Saimo nem na grade de programação. */
+const KTV_STALL_START_MS = 25000;
+const KTV_STALL_FROZEN_MS = 25000;
+let ktvStallWatch = {channelId:null, channelName:'', startedAt:0, lastAdvanceAt:0, lastTime:-1, autoTries:0, shown:false, suppressed:false};
+let ktvStallInterval = null;
+function ktvStallActiveVideo(){
+  const root = document.getElementById('saimoPlayerRoot');
+  const saimo = root ? root.querySelector('video') : null;
+  if(saimo && saimo.closest('.saimo-shell')) return {video:saimo, saimo:true};
+  const modal = $('playerModal');
+  if(modal && modal.style.display === 'flex') return {video:video, saimo:false};
+  return null;
+}
+function ktvStallChannelSources(){
+  const channel = (cache.canais.items || []).find(ch => String(itemId(ch)) === String(state.currentChannelId));
+  if(channel && Array.isArray(channel._saimoSources) && channel._saimoSources.length)
+    return {channel, list:channel._saimoSources};
+  if(Array.isArray(state.currentSources) && state.currentSources.length)
+    return {channel, list:state.currentSources};
+  return {channel, list:[]};
+}
+function ktvStallArm(channelId, channelName){
+  if(!channelId) return;
+  const now = Date.now();
+  if(String(ktvStallWatch.channelId) !== String(channelId)) ktvStallWatch.autoTries = 0;
+  ktvStallWatch.channelId = String(channelId);
+  ktvStallWatch.channelName = String(channelName || '');
+  ktvStallWatch.startedAt = now;
+  ktvStallWatch.lastAdvanceAt = now;
+  ktvStallWatch.lastTime = -1;
+  ktvStallWatch.shown = false;
+  ktvStallWatch.suppressed = false;
+  ktvStallHideOverlay();
+  if(!ktvStallInterval) ktvStallInterval = setInterval(ktvStallTick, 2000);
+}
+function ktvStallHideOverlay(){
+  const el = document.getElementById('ktvStallOverlay');
+  if(el) el.style.display = 'none';
+  ktvStallWatch.shown = false;
+}
+function ktvStallShowOverlay(){
+  let el = document.getElementById('ktvStallOverlay');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'ktvStallOverlay';
+    el.setAttribute('role', 'alert');
+    el.style.cssText = 'position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);padding:20px;';
+    el.innerHTML = '<div style="max-width:420px;width:100%;background:#141414;color:#fff;border:1px solid #444;border-radius:12px;padding:22px;text-align:center;font-family:inherit">'
+      + '<div style="font-size:1.05rem;font-weight:700;margin-bottom:6px">Este canal não iniciou a transmissão</div>'
+      + '<p id="ktvStallText" style="margin:0 0 6px;font-size:.85rem;color:#ddd"></p>'
+      + '<p id="ktvStallHint" style="margin:0 0 16px;font-size:.75rem;color:#aaa"></p>'
+      + '<div style="display:flex;flex-direction:column;gap:8px">'
+      + '<button type="button" id="ktvStallRetry" style="padding:11px;border-radius:8px;border:0;background:#fff;color:#000;font-weight:700;cursor:pointer">Tentar novamente</button>'
+      + '<button type="button" id="ktvStallNext" style="padding:11px;border-radius:8px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">Trocar de fonte</button>'
+      + '<button type="button" id="ktvStallClose" style="padding:9px;border-radius:8px;border:0;background:transparent;color:#aaa;cursor:pointer">Fechar</button>'
+      + '</div></div>';
+    el.querySelector('#ktvStallRetry').addEventListener('click', () => {
+      ktvStallWatch.autoTries = 0; ktvStallHideOverlay();
+      if(ktvStallWatch.channelId) playChannelById(ktvStallWatch.channelId, ktvStallWatch.channelName);
+    });
+    el.querySelector('#ktvStallNext').addEventListener('click', () => { ktvStallHideOverlay(); ktvStallTryNextSource(true); });
+    el.querySelector('#ktvStallClose').addEventListener('click', () => { ktvStallWatch.suppressed = true; ktvStallHideOverlay(); });
+    document.body.appendChild(el);
+  }
+  const info = ktvStallChannelSources();
+  const text = el.querySelector('#ktvStallText');
+  if(text) text.textContent = (ktvStallWatch.channelName ? ktvStallWatch.channelName + ' — ' : '') + 'a fonte não entregou imagem nem som por mais de 25 segundos.';
+  const hint = el.querySelector('#ktvStallHint');
+  if(hint) hint.textContent = info.list.length > 1
+    ? ('Este canal tem ' + info.list.length + ' fontes cadastradas. Use "Trocar de fonte" para tentar a próxima.')
+    : 'Este canal só tem 1 fonte cadastrada no catálogo; não há outra para tentar automaticamente.';
+  const nextBtn = el.querySelector('#ktvStallNext');
+  if(nextBtn) nextBtn.style.display = info.list.length > 1 ? '' : 'none';
+  el.style.display = 'flex';
+  ktvStallWatch.shown = true;
+}
+function ktvStallRotateSaimoSources(){
+  const info = ktvStallChannelSources();
+  if(!info.channel || !Array.isArray(info.channel._saimoSources) || info.channel._saimoSources.length < 2) return false;
+  const first = info.channel._saimoSources.shift();
+  info.channel._saimoSources.push(first);
+  return true;
+}
+function ktvStallTryNextSource(manual){
+  const active = ktvStallActiveVideo();
+  if(active && !active.saimo){
+    if(tryNextPlayerSource(manual ? 'watchdog: trocar de fonte (manual)' : 'watchdog: sem avanço por 25 s')){
+      const now = Date.now(); ktvStallWatch.startedAt = now; ktvStallWatch.lastAdvanceAt = now; ktvStallWatch.lastTime = -1; return true;
+    }
+    return false;
+  }
+  const info = ktvStallChannelSources();
+  if(info.list.length > 1 && ktvStallRotateSaimoSources()){
+    const now = Date.now(); ktvStallWatch.startedAt = now; ktvStallWatch.lastAdvanceAt = now; ktvStallWatch.lastTime = -1;
+    if(ktvStallWatch.channelId) playChannelById(ktvStallWatch.channelId, ktvStallWatch.channelName);
+    return true;
+  }
+  return false;
+}
+function ktvStallTick(){
+  if(!ktvStallWatch.channelId) return;
+  const active = ktvStallActiveVideo();
+  if(!active){ ktvStallHideOverlay(); return; }
+  if(String(state.currentChannelId) && String(state.currentChannelId) !== String(ktvStallWatch.channelId)){
+    ktvStallArm(state.currentChannelId, state.currentTitle || ktvStallWatch.channelName); return;
+  }
+  const v = active.video;
+  if(!v || v.paused){ ktvStallWatch.lastAdvanceAt = Date.now(); return; }
+  const t = Number(v.currentTime) || 0;
+  const now = Date.now();
+  if(v.readyState >= 2 && t > 0.1 && t > ktvStallWatch.lastTime + 0.2){
+    ktvStallWatch.lastTime = t; ktvStallWatch.lastAdvanceAt = now; ktvStallWatch.autoTries = 0;
+    if(ktvStallWatch.shown) ktvStallHideOverlay();
+    return;
+  }
+  if(t > ktvStallWatch.lastTime) ktvStallWatch.lastTime = t;
+  if(now - ktvStallWatch.startedAt < KTV_STALL_START_MS) return;
+  if(now - ktvStallWatch.lastAdvanceAt < KTV_STALL_FROZEN_MS) return;
+  if(ktvStallWatch.shown || ktvStallWatch.suppressed) return;
+  const saimoErr = document.querySelector('#saimoPlayerRoot .error-overlay');
+  if(saimoErr && saimoErr.offsetParent !== null) return;
+  const info = ktvStallChannelSources();
+  if(info.list.length > 1 && ktvStallWatch.autoTries < info.list.length - 1){
+    ktvStallWatch.autoTries++;
+    if(ktvStallTryNextSource(false)) return;
+  }
+  ktvStallShowOverlay();
+}
 function getNetworkProfile(){
   const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection||{};
   const down=Number(c.downlink)||0, type=String(c.effectiveType||'').toLowerCase();
@@ -3270,7 +3415,7 @@ async function abrirCanalNoPlayerSaimo(channel){
       sources
     };
     const api=window.KamuflaSaimoPlayer;
-    if(api&&typeof api.open==='function'){api.open({channel:current,channels:list});return;}
+    if(api&&typeof api.open==='function'){api.open({channel:current,channels:list});ktvStallArm(id,name);return;}
     pendingPlaySources={list:sources.map((source,index)=>({url:source.url,label:source.name||('Fonte '+(index+1))})),index:0,ref:{type:'tv',id:String(id)}};
     play(sources[0].url,name,true,{stream_id:id,name},'canais');
   }catch(error){
@@ -3471,6 +3616,9 @@ function play(url, title, isLive, item, view, resumeFromSaved){
   // Alguns servidores aceitam a conexão mas nunca entregam o primeiro segmento.
   // Em canais ao vivo, avança automaticamente para a próxima fonte se não iniciar.
   if(isLive){
+    // Watchdog geral: cobre também o travamento depois de começar (o relógio
+    // de 18 s abaixo só olha o caso de nunca ter iniciado).
+    ktvStallArm(state.currentChannelId, title);
     clearTimeout(window.__ktvLiveStartWatchdog);
     window.__ktvLiveStartWatchdog=setTimeout(()=>{
       if(state.currentIsLive&&state.currentUrl===url&&video.currentTime<1&&video.readyState<2){
