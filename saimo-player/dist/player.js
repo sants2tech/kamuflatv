@@ -361,7 +361,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				case B: return (e._context.displayName || "Context") + ".Consumer";
 				case H:
 					var t = e.render;
-					return e = e.displayName, e ||= (e = t.displayName || t.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")"), e;
+					return e = e.displayName, e ||= (e = t.displayName || t.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")");
 				case ie: return t = e.displayName || null, t === null ? d(e.type) || "Memo" : t;
 				case ae:
 					t = e._payload, e = e._init;
@@ -1811,7 +1811,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			case P: return (e._context.displayName || "Context") + ".Consumer";
 			case I:
 				var t = e.render;
-				return e = e.displayName, e ||= (e = t.displayName || t.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")"), e;
+				return e = e.displayName, e ||= (e = t.displayName || t.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")");
 			case R: return t = e.displayName || null, t === null ? oe(e.type) || "Memo" : t;
 			case te:
 				t = e._payload, e = e._init;
@@ -2212,7 +2212,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		return t ||= e[xt] = {
 			hoistableStyles: /* @__PURE__ */ new Map(),
 			hoistableScripts: /* @__PURE__ */ new Map()
-		}, t;
+		};
 	}
 	function kt(e) {
 		e[St] = !0;
@@ -5185,7 +5185,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			children: a.children
 		}, s), o = ji(o, s, c, null), o.flags |= 2, a.return = t, o.return = t, a.sibling = o, t.child = a, io(t, e.child, null, c), a = t.child, a.memoizedState = Gc(c), a.childLanes = Kc(e, r, c), t.memoizedState = Wc, Pc(null, a)) : (Oo(), t.child = e.child, t.flags |= 128, null);
 		if (To(t), um(o)) {
-			if (r = o.nextSibling && o.nextSibling.dataset, r) var l = r.dgst;
+			if (r = o.nextSibling && o.nextSibling.dataset) var l = r.dgst;
 			return r = l, r !== "" && (a = Error(i(419)), a.stack = "", a.digest = r, la({
 				value: a,
 				source: null,
@@ -7026,7 +7026,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 					break;
 				}
 				e: {
-					switch (r = e, o = a, o) {
+					switch (r = e, o = a) {
 						case 0:
 						case 1: throw Error(i(345));
 						case 4: if ((t & 4194048) !== t && (t & 62914560) !== t) break;
@@ -9543,7 +9543,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		}, so(a), e;
 	}
 	function fh(e) {
-		return e ? (e = wi, e) : wi;
+		return e ? e = wi : wi;
 	}
 	function ph(e, t, n, r, i, a) {
 		i = fh(i), r.context === null ? r.context = i : r.pendingContext = i, r = lo(t), r.payload = { element: n }, a = a === void 0 ? null : a, a !== null && (r.callback = a), n = J(e, r, t), n !== null && (Fd(n, e, t), uo(n, e, t));
@@ -9936,7 +9936,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 	le.findDOMNode = function(e) {
 		var t = e._reactInternals;
 		if (t === void 0) throw typeof e.render == "function" ? Error(i(188)) : (e = Object.keys(e).join(","), Error(i(268, e)));
-		return e = u(t), e = e === null ? null : f(e), e = e === null ? null : e.stateNode, e;
+		return e = u(t), e = e === null ? null : f(e), e = e === null ? null : e.stateNode;
 	};
 	var Yh = {
 		bundleType: 0,
@@ -10209,7 +10209,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				case xm: return (e._context.displayName || "Context") + ".Consumer";
 				case Cm:
 					var t = e.render;
-					return e = e.displayName, e ||= (e = t.displayName || t.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")"), e;
+					return e = e.displayName, e ||= (e = t.displayName || t.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")");
 				case Em: return t = e.displayName || null, t === null ? R(e.type) || "Memo" : t;
 				case Dm:
 					t = e._payload, e = e._init;
@@ -10854,7 +10854,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			return t ||= e[Bh] = {
 				hoistableStyles: /* @__PURE__ */ new Map(),
 				hoistableScripts: /* @__PURE__ */ new Map()
-			}, t;
+			};
 		}
 		function Xe(e) {
 			e[Vh] = !0;
@@ -11716,7 +11716,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			if (!Wg) return !1;
 			e = "on" + e;
 			var t = e in document;
-			return t ||= (t = document.createElement("div"), t.setAttribute(e, "return;"), typeof t[e] == "function"), t;
+			return t ||= (t = document.createElement("div"), t.setAttribute(e, "return;"), typeof t[e] == "function");
 		}
 		function Cn(e, t, n, r) {
 			Vg ? Hg ? Hg.push(r) : Hg = [r] : Vg = r, t = sd(t, "onChange"), 0 < t.length && (n = new Zg("onChange", "change", null, n, r), e.push({
@@ -14560,7 +14560,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 				return c = Or(c, l, s, null), c.flags |= 2, u.return = t, c.return = t, u.sibling = c, t.child = u, ty(t, e.child, null, s), c = t.child, c.memoizedState = Fs(s), c.childLanes = Is(e, r, s), t.memoizedState = x2, ws(null, c);
 			}
 			if (_a(t), Vr(), s & 536870912 && nu(t), Gf(a)) {
-				if (r = a.nextSibling && a.nextSibling.dataset, r) {
+				if (r = a.nextSibling && a.nextSibling.dataset) {
 					c = r.dgst;
 					var d = r.msg;
 					l = r.stck, u = r.cstck;
@@ -19531,7 +19531,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 			}, ia(a), e;
 		}
 		function Lp(e) {
-			return e ? (e = k1, e) : k1;
+			return e ? e = k1 : k1;
 		}
 		function Rp(e, t, n, r, i, a) {
 			if (bh && typeof bh.onScheduleFiberRoot == "function") try {
@@ -22256,7 +22256,7 @@ var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescr
 		})(), typeof Map == "function" && Map.prototype != null && typeof Map.prototype.forEach == "function" && typeof Set == "function" && Set.prototype != null && typeof Set.prototype.clear == "function" && typeof Set.prototype.forEach == "function" || console.error("React depends on Map and Set built-in types. Make sure that you load a polyfill in older browsers. https://react.dev/link/react-polyfills"), Im.findDOMNode = function(e) {
 			var t = e._reactInternals;
 			if (t === void 0) throw typeof e.render == "function" ? Error("Unable to find node on an unmounted component.") : (e = Object.keys(e).join(","), Error("Argument appears to not be a ReactComponent. Keys: " + e));
-			return e = T(t), e = e === null ? null : E(e), e = e === null ? null : e.stateNode, e;
+			return e = T(t), e = e === null ? null : E(e), e = e === null ? null : e.stateNode;
 		}, !(function() {
 			var e = {
 				bundleType: 1,
@@ -22976,7 +22976,7 @@ function Xe(e, t) {
 }
 function Ze(e, t) {
 	let n = 0;
-	return n = (e[t] & 127) << 21, n |= (e[t + 1] & 127) << 14, n |= (e[t + 2] & 127) << 7, n |= e[t + 3] & 127, n;
+	return n = (e[t] & 127) << 21, n |= (e[t + 1] & 127) << 14, n |= (e[t + 2] & 127) << 7, n |= e[t + 3] & 127;
 }
 function Qe(e, t) {
 	return Xe(e, t) && Ze(e, t + 6) + 10 <= e.length - t;
@@ -23196,7 +23196,7 @@ function Dt(e, t) {
 }
 function Ot(e, t) {
 	let n = Dt(e, t);
-	return n *= 2 ** 32, n += Dt(e, t + 4), n;
+	return n *= 2 ** 32, n += Dt(e, t + 4);
 }
 function kt(e, t) {
 	let n = "";
@@ -30350,7 +30350,7 @@ var ss = 1, cs = 2, ls = 3, us = -1, ds = class {
 	parsePES(e, t, n, r) {
 		let i = this.parseNALu(e, n.data, r), a = this.VideoSample, o, s = !1;
 		n.data = null;
-		let c = (e) => (a = this.VideoSample = this.createVideoSample(e, n.pts, n.dts), a);
+		let c = (e) => a = this.VideoSample = this.createVideoSample(e, n.pts, n.dts);
 		i.forEach((r, i) => {
 			var l, u;
 			if (this.startsNewAccessUnit(a, e, r, i)) {
@@ -32897,8 +32897,7 @@ var sc = class {
 		this.demuxer &&= (this.demuxer.destroy(), void 0), this.remuxer &&= (this.remuxer.destroy(), void 0), this.observer && this.observer.removeAllListeners(), this.decryptionPromise = null, this.decrypter = this.observer = void 0, this.logger = this.config = this.probe = void 0;
 	}
 	transmux(e, t, n, r, i) {
-		let a;
-		return a = t?.method === "SAMPLE-AES" ? this.transmuxSampleAes(e, t, n, r, i) : this.transmuxUnencrypted(e, n, r, i), a;
+		return t?.method === "SAMPLE-AES" ? this.transmuxSampleAes(e, t, n, r, i) : this.transmuxUnencrypted(e, n, r, i);
 	}
 	transmuxUnencrypted(e, t, n, r) {
 		let { demuxer: i, remuxer: a } = this;
@@ -32939,7 +32938,7 @@ var sc = class {
 	}
 	getDecrypter() {
 		let e = this.decrypter;
-		return e ||= this.decrypter = new ki(this.config), e;
+		return e ||= this.decrypter = new ki(this.config);
 	}
 };
 function cc(e, t) {
@@ -36249,7 +36248,7 @@ function qu(e) {
 var Ju = /\r\n|\n\r|\n|\r/g, Yu = function(e) {
 	let t = parseInt(e.slice(-3)), n = parseInt(e.slice(-6, -4)), r = parseInt(e.slice(-9, -7)), i = e.length > 9 ? parseInt(e.substring(0, e.indexOf(":"))) : 0;
 	if (!A(t) || !A(n) || !A(r) || !A(i)) throw Error(`Malformed X-TIMESTAMP-MAP: Local:${e}`);
-	return t += 1e3 * n, t += 6e4 * r, t += 36e5 * i, t;
+	return t += 1e3 * n, t += 6e4 * r, t += 36e5 * i;
 };
 function Xu(e, t, n) {
 	return qu(e.toString()) + qu(t.toString()) + qu(n);
@@ -40818,7 +40817,7 @@ Schedule: ${a.map((e) => uf(e))} pos: ${this.timelinePos}`), s.length && this.lo
 	}
 	getChannel(e) {
 		let t = this.channels[e];
-		return t ||= this.channels[e] = new If(this.field + e - 1, this.outputFilters[e], this.logger), t;
+		return t ||= this.channels[e] = new If(this.field + e - 1, this.outputFilters[e], this.logger);
 	}
 	addData(e, t) {
 		this.logger.time = e;
@@ -40834,7 +40833,7 @@ Schedule: ${a.map((e) => uf(e))} pos: ${this.timelinePos}`), s.length && this.lo
 				}
 				Rf(n, r, this.cmdHistory), i = this.parseCmd(n, r), i ||= this.parseMidrow(n, r), i ||= this.parsePAC(n, r), i ||= this.parseBackgroundAttributes(n, r);
 			} else Rf(null, null, o);
-			if (!i && (a = this.parseChars(n, r), a)) {
+			if (!i && (a = this.parseChars(n, r))) {
 				let e = this.currentChannel;
 				e && e > 0 ? this.getChannel(e).insertChars(a) : this.logger.log(2, "No channel found yet. TEXT-MODE?");
 			}
@@ -42805,7 +42804,7 @@ var yp = class {
 	}
 	get sessionId() {
 		let e = this._sessionId;
-		return e ||= this._sessionId = Ye(), e;
+		return e ||= this._sessionId = Ye();
 	}
 	get levels() {
 		return this.levelController.levels || [];
@@ -51372,7 +51371,7 @@ function zp(e) {
 	}
 }
 async function Bp() {
-	return Lp || (Lp = (async () => {
+	return Lp ||= (async () => {
 		try {
 			let [e, t] = await Promise.all([fetch(Ap + "epg.json", {
 				cache: "no-cache",
@@ -51400,7 +51399,7 @@ async function Bp() {
 		} catch (e) {
 			return console.error("[EPG Saimo] erro ao carregar fontes", e), Lp = null, null;
 		}
-	})(), Lp);
+	})();
 }
 function Vp(e, t, n) {
 	return n.filter((e) => e && Number.isFinite(e.start) && Number.isFinite(e.stop) && e.stop > e.start && !!e.title).map((e, n) => ({
@@ -51436,7 +51435,7 @@ function Kp(e) {
 	return Rp(e);
 }
 async function qp() {
-	return Pp ? !0 : Fp || (Np.length ? (Fp = (async () => {
+	return Pp ? !0 : Fp || (Np.length ? Fp = (async () => {
 		let e = await Bp();
 		if (!e) return Pp = !0, zp(/* @__PURE__ */ new Set()), !0;
 		try {
@@ -51459,7 +51458,7 @@ async function qp() {
 		}
 	})().finally(() => {
 		Fp = null;
-	}), Fp) : !1);
+	}) : !1);
 }
 function Jp(e) {
 	return {
@@ -51523,7 +51522,7 @@ var Qp = /* @__PURE__ */ o(((e) => {
 				case x: return (e._context.displayName || "Context") + ".Consumer";
 				case C:
 					var n = e.render;
-					return e = e.displayName, e ||= (e = n.displayName || n.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")"), e;
+					return e = e.displayName, e ||= (e = n.displayName || n.name || "", e === "" ? "ForwardRef" : "ForwardRef(" + e + ")");
 				case E: return n = e.displayName || null, n === null ? t(e.type) || "Memo" : n;
 				case D:
 					n = e._payload, e = e._init;
@@ -61165,7 +61164,7 @@ var qm = /* @__PURE__ */ o(((e) => {
 					h = t.channelCount, g = t.sampleRate, a(e.name), e.reader.Pa() && eo(e);
 				}
 				function a(e) {
-					switch (e = e.toLowerCase(), e) {
+					switch (e = e.toLowerCase()) {
 						case "avc1":
 						case "avc3":
 							s.push(e + ".42E01E"), u = !0;
@@ -65952,43 +65951,43 @@ var qm = /* @__PURE__ */ o(((e) => {
 				this.o = e, this.j = t, this.A = n, this.u = r, this.i = new me(), this.m = null, this.h = 0, this.l = !1;
 			}
 			hg.prototype.start = function(t, n, r) {
-				var i = this, a, o, s, c, l;
-				return P(function(u) {
-					switch (u.i) {
+				var i = this, a, o, s, c;
+				return P(function(l) {
+					switch (l.i) {
 						case 1:
 							if (i.stop(), i.h++, a = i.h, i.l = !0, o = e.SpeechRecognition || e.webkitSpeechRecognition, s = new o(), i.m = s, s.lang = n, s.continuous = !0, s.interimResults = !0, !(r && "install" in o && "available" in o)) {
-								u.B(2);
+								l.B(2);
 								break;
 							}
-							return u.o(3), u.h(o.available({
+							return l.o(3), l.h(o.available({
 								langs: [n],
 								processLocally: !0
 							}), 5);
 						case 5:
-							switch (c = u.j, c) {
+							switch (l.j) {
 								case "available":
 									s.processLocally = !0;
 									break;
 								case "downloading":
-								case "downloadable": return u.B(6);
-								default: return u.return();
+								case "downloadable": return l.B(6);
+								default: return l.return();
 							}
-							u.B(7);
+							l.B(7);
 							break;
-						case 6: return u.h(o.install({
+						case 6: return l.h(o.install({
 							langs: [n],
 							processLocally: !0
 						}), 8);
 						case 8:
-							s.processLocally = !0, u.B(7);
+							s.processLocally = !0, l.B(7);
 							break;
 						case 7:
-							u.u(2);
+							l.u(2);
 							break;
-						case 3: u.m();
+						case 3: l.m();
 						case 2:
-							if (a !== i.h) return u.return();
-							l = !1, i.i.H(s, "start", function() {
+							if (a !== i.h) return l.return();
+							c = !1, i.i.H(s, "start", function() {
 								a === i.h && i.j.ha(5);
 							}), i.i.H(s, "result", function(e) {
 								var t, n, r, o;
@@ -66002,10 +66001,10 @@ var qm = /* @__PURE__ */ o(((e) => {
 									i.A(o), i.j.ha(.75), s.l();
 								});
 							}), i.i.H(s, "error", function(e) {
-								a === i.h && (l = !0, i.u(), e.error == "network" && i.j.ha(30));
+								a === i.h && (c = !0, i.u(), e.error == "network" && i.j.ha(30));
 							}), i.i.H(s, "end", function() {
-								i.l && a === i.h && (l || i.start(t, n, r));
-							}), s.start(t), u.l();
+								i.l && a === i.h && (c || i.start(t, n, r));
+							}), s.start(t), l.l();
 					}
 				});
 			}, hg.prototype.stop = function(e) {
@@ -72140,7 +72139,7 @@ var qm = /* @__PURE__ */ o(((e) => {
 				if (t = t === void 0 ? "" : t, !e || typeof e != "object" || !Array.isArray(e.payload) || !e.payload.length) return null;
 				var n = e.type || t || "slot";
 				if (t && n != t) return null;
-				for (var r in t = e.features || {}, t) if (t[r] && r != "remoteFields") return null;
+				for (var r in t = e.features || {}) if (t[r] && r != "remoteFields") return null;
 				var i = !!t.remoteFields;
 				return (n = {
 					slot: function(e) {
@@ -72925,7 +72924,7 @@ var qm = /* @__PURE__ */ o(((e) => {
 							s.C(n, r);
 							break;
 						case "update":
-							for (r in n = e.update, n) for (var i in e = s.h[r] || {}, n[r]) e[i] = n[r][i];
+							for (r in n = e.update) for (var i in e = s.h[r] || {}, n[r]) e[i] = n[r][i];
 							s.A &&= (s.M(), !1);
 							break;
 						case "asyncComplete": if (i = e.id, r = e.error, t = e.res, e = s.i.get(i), s.i.delete(i), e) {
@@ -79254,7 +79253,7 @@ var qm = /* @__PURE__ */ o(((e) => {
 				for (var r in t = t.filter(function(e) {
 					var t = u7(e, "URI") || "";
 					return e = u7(e, "TYPE"), e != "SUBTITLES" && (t != "" || e == "AUDIO" || e == "VIDEO");
-				}), t = q7(e, t), t) g9(e, t[r], n, !1);
+				}), t = q7(e, t)) g9(e, t[r], n, !1);
 			}
 			function i9(e, t) {
 				return t.map(function(t) {
@@ -80034,7 +80033,7 @@ var qm = /* @__PURE__ */ o(((e) => {
 				function c(e) {
 					if (e = fp(e), !e) return null;
 					var t = _S.get(a).get(e);
-					return t ||= fS.get(e), t;
+					return t ||= fS.get(e);
 				}
 				var l = t.segments, u = null, d = null, f = null, p = null, m = void 0, h = _7(t.aa, "EXT-X-DISCONTINUITY-SEQUENCE", -1), g = _7(t.aa, "EXT-X-MEDIA-SEQUENCE", 0), _ = g7(t.aa, "EXT-X-SKIP"), v = _ ? Number(u7(_, "SKIPPED-SEGMENTS")) : 0, b = g + v, x = 0;
 				rS(e) && n.has(b) && (x = n.get(b)), x === 0 && rS(e) && n.size > 0 && !n.has(b) && e.l.j != null && (x = e.l.Ib()), rS(e) && !n.size && e.J >= 0 && (!e.va || T9(e, a)) && (_ = k9(e, a, b, l), _ != null && (x = _));
@@ -81771,7 +81770,7 @@ var qm = /* @__PURE__ */ o(((e) => {
 				e.h.set(t.id, t.bandwidth || 2048);
 			}
 			function pw(e, t) {
-				return e = e.h.get(t), e ??= 0, e;
+				return e = e.h.get(t), e ??= 0;
 			}
 			function mw(e) {
 				var t = this;
@@ -82753,11 +82752,11 @@ var qm = /* @__PURE__ */ o(((e) => {
 				});
 			}
 			function ET(t) {
-				var n, r, i, a, o;
-				return P(function(s) {
-					if (s.i == 1) {
-						if (!(e.cast && cast.__platform__ && cast.__platform__.canDisplayType)) return s.return(ic(t.contentType));
-						switch (n = t.contentType, t.width && t.height && t.width > 1280 && t.height > 720 && (n += "; width=" + t.width + "; height=" + t.height), t.framerate && (r = Math.round(t.framerate), r < 24 || r > 30) && (n += "; framerate=" + t.framerate), i = t.transferFunction || "", i) {
+				var n, r, i, a;
+				return P(function(o) {
+					if (o.i == 1) {
+						if (!(e.cast && cast.__platform__ && cast.__platform__.canDisplayType)) return o.return(ic(t.contentType));
+						switch (n = t.contentType, t.width && t.height && t.width > 1280 && t.height > 720 && (n += "; width=" + t.width + "; height=" + t.height), t.framerate && (r = Math.round(t.framerate), r < 24 || r > 30) && (n += "; framerate=" + t.framerate), t.transferFunction || "") {
 							case "":
 							case "srgb": break;
 							case "pq":
@@ -82766,11 +82765,11 @@ var qm = /* @__PURE__ */ o(((e) => {
 							case "hlg":
 								n += "; eotf=arib-std-b67";
 								break;
-							default: return s.return(!1);
+							default: return o.return(!1);
 						}
-						return a = !1, o = DT, o.has(n) ? (a = o.get(n), s.B(2)) : s.h(cast.__platform__.canDisplayType(n), 3);
+						return i = !1, a = DT, a.has(n) ? (i = a.get(n), o.B(2)) : o.h(cast.__platform__.canDisplayType(n), 3);
 					}
-					return s.i != 2 && (a = s.j, o.set(n, a)), s.return(a);
+					return o.i != 2 && (i = o.j, a.set(n, i)), o.return(i);
 				});
 			}
 			Jw.MediaCapabilities = bT, bT.install = xT, bT.originalMcap = null;
