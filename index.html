@@ -1581,7 +1581,7 @@ button,a,.card,.epg-row,.pepg-row{ -webkit-tap-highlight-color:transparent; }
         <span class="epg-count-badge" id="epgCount">0 canais</span>
       </h2>
       <div class="epg-grid-container">
-        <div class="epg-header"><span>CANAL</span><span>PROGRAMAÇÃO ATUAL · <span id="epgSourceStatus">Lista Xtream</span></span></div>
+        <div class="epg-header"><span>CANAL</span><span>PROGRAMAÇÃO ATUAL · <span id="epgSourceStatus">Guia Saimo</span></span></div>
         <div id="epgList" class="epg-list"></div>
       </div>
     </section>
@@ -1680,7 +1680,6 @@ button,a,.card,.epg-row,.pepg-row{ -webkit-tap-highlight-color:transparent; }
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
-<script src="./channel-registry.js"></script>
 <script>
 (function(){
 'use strict';
@@ -2377,10 +2376,85 @@ function decodeEPGText(value){
   // já devolvem texto puro. b64DecodeUnicode preserva o original se não for Base64.
   return b64DecodeUnicode(raw).replace(/\\s+/g,' ').trim();
 }
+/* ========= EPG SAIMO (epg.json + guia.txt) =========
+   Os canais Saimo têm IDs sintéticos (saimo-live-N), que o Xtream não
+   reconhece, e o servidor Xtream configurado não está respondendo.
+   A programação vem então do guia Saimo, casando por nome do canal,
+   nas mesmas tabelas que o player Saimo usa (guiadetv / meuguia).
+   Formato do epg.json: {g:{slug:[[ini,fim,titulo,sinopse]]},
+   m:{codigo:[[ini,fim,titulo,genero]]}}, tempos em segundos. */
+const SAIMO_EPG_BASE='https://canais-saimo.pages.dev/';
+let saimoEPGPromise=null;
+function saimoNormName(value){
+  const tokens=String(value||'').replace(/^[A-Z]{2}\s*[-|]\s*/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean);
+  while(tokens.length>1&&['hd','sd','fhd','uhd','4k','br'].includes(tokens[tokens.length-1]))tokens.pop();
+  return tokens.join(' ');
+}
+async function saimoFetchText(url){
+  try{const r=await fetchWithTimeout(url,15000);if(!r.ok)throw new Error('HTTP '+r.status);return await r.text();}
+  catch(directError){
+    const attempts=PROXIES.slice(1).map(async p=>{const r=await fetchWithTimeout(p.wrap(url),18000);if(!r.ok)throw new Error(p.name+' HTTP '+r.status);return r.text();});
+    return firstSuccessful(attempts);
+  }
+}
+async function loadSaimoEPG(){
+  if(saimoEPGPromise)return saimoEPGPromise;
+  saimoEPGPromise=(async()=>{
+    const [epgText,guiaText]=await Promise.all([
+      saimoFetchText(SAIMO_EPG_BASE+'epg.json'),
+      saimoFetchText(SAIMO_EPG_BASE+'guia.txt').catch(()=> '')
+    ]);
+    const epg=JSON.parse(epgText);
+    if(!epg||!epg.g||!epg.m)throw new Error('Formato do epg.json inválido');
+    const guiadetv={},meuguia={};
+    for(const line of String(guiaText||'').split(/\r?\n/)){
+      const parts=line.split('\t');if(parts.length<3)continue;
+      if(parts[0]==='guiadetv')guiadetv[saimoNormName(parts[1])]=parts[2].trim();
+      else if(parts[0]==='meuguia')meuguia[saimoNormName(parts[1])]=parts[2].trim();
+    }
+    return {epg,guiadetv,meuguia,at:Date.now()};
+  })().catch(error=>{console.warn('[EPG Saimo] Falha ao carregar epg.json/guia.txt',error);saimoEPGPromise=null;throw error;});
+  return saimoEPGPromise;
+}
+function saimoProgramsForChannel(channel,data){
+  const baseName=String(itemName(channel)||'').replace(/\s*\([^)]*\)\s*$/,'');
+  const norm=saimoNormName(baseName);
+  const slug=data.guiadetv[norm];
+  if(slug&&Array.isArray(data.epg.g[slug]))return data.epg.g[slug].map(row=>({start:row[0]*1000,stop:row[1]*1000,title:String(row[2]||'Programa'),desc:String(row[3]||''),description:String(row[3]||''),category:''}));
+  const code=data.meuguia[norm];
+  if(code&&Array.isArray(data.epg.m[code]))return data.epg.m[code].map(row=>({start:row[0]*1000,stop:row[1]*1000,title:String(row[2]||'Programa'),desc:'',description:'',category:String(row[3]||'')}));
+  const slugified=norm.replace(/ /g,'-');
+  if(Array.isArray(data.epg.g[slugified]))return data.epg.g[slugified].map(row=>({start:row[0]*1000,stop:row[1]*1000,title:String(row[2]||'Programa'),desc:String(row[3]||''),description:String(row[3]||''),category:''}));
+  return [];
+}
+async function fetchSaimoEPGForChannel(channel){
+  const data=await loadSaimoEPG();
+  const now=Date.now(),from=now-24*60*60*1000,to=now+72*60*60*1000;
+  const programs=saimoProgramsForChannel(channel,data)
+    .filter(p=>p&&p.stop>p.start&&p.stop>=from&&p.start<=to&&p.title)
+    .sort((a,b)=>a.start-b.start);
+  return programs.length?{programs,source:'guia-saimo'}:null;
+}
 async function fetchEPGForChannel(channel){
   const chId=itemId(channel);
   if(!chId) return null;
   if(epgCache.has(chId) && (epgCacheExpiry.get(chId)||0)>Date.now()) return epgCache.get(chId);
+  // 1) Guia Saimo primeiro: é a fonte que cobre os canais da lista atual.
+  try{
+    const saimo=await fetchSaimoEPGForChannel(channel);
+    if(saimo){
+      epgCache.set(chId,saimo);
+      epgCacheExpiry.set(chId,Date.now()+30*60*1000);
+      return saimo;
+    }
+  }catch(error){console.warn('[EPG] Guia Saimo indisponível para '+chId,error);}
+  // Canais Saimo sem entrada no guia não têm EPG no Xtream (ID sintético):
+  // não martelar o Xtream, que além disso não está respondendo.
+  if(channel&&channel._saimo){
+    epgCache.set(chId,null);
+    epgCacheExpiry.set(chId,Date.now()+5*60*1000);
+    return null;
+  }
   const attempts=[
     {action:'get_simple_data_table',stream_id:chId},
     {action:'get_short_epg',stream_id:chId,limit:48}
@@ -3182,10 +3256,13 @@ async function abrirCanalNoPlayerSaimo(channel){
         key:stream.key||undefined
       };
     });
-    const list=liveChannelList().map((ch,index)=>({
-      id:itemId(ch),name:itemName(ch),url:String(ch.url||''),logo:itemImg(ch),
-      category:String(ch.category_name||ch.category||''),channelNumber:index+1,sources:[]
-    }));
+    const list=liveChannelList().map((ch,index)=>{
+      const chSources=(Array.isArray(ch._saimoSources)?ch._saimoSources:[]).map((s,i)=>({url:String(typeof s==='string'?s:s.url||''),name:String((s&&s.label)||('Fonte '+(i+1))),quality:String((s&&s.quality)||''),referer:s&&s.referer,userAgent:s&&s.userAgent,keyId:s&&s.keyId,key:s&&s.key})).filter(s=>/^https?:\/\//i.test(s.url));
+      return {
+        id:itemId(ch),name:itemName(ch),url:String((chSources[0]&&chSources[0].url)||ch.url||''),logo:itemImg(ch),
+        category:String(ch.category_name||ch.category||''),channelNumber:index+1,sources:chSources
+      };
+    });
     const current={
       id:String(id),name:String(name),url:sources[0].url,logo:itemImg(channel),
       category:String(channel.category_name||channel.category||''),
@@ -3424,7 +3501,7 @@ function togglePlayerEPG() {
   
   if (playerEPGVisible) {
     if($('pepgProgramDetail'))$('pepgProgramDetail').hidden=true;
-    if(state.currentIsLive)playerEPGOffsetHours=0;
+    if(state.currentIsLive)playerEPGOffsetDays=0;
     overlay.classList.toggle('tivimate-live-guide', !!state.currentIsLive);
     // Exibe a grade imediatamente; a montagem da lista acontece depois do primeiro frame.
     overlay.style.display = 'flex';
@@ -4611,6 +4688,13 @@ async function reloadAll(){
   loadView();
 }
 window.KTV.reloadAll = reloadAll;
+window.KTV.retry = async function(view){
+  if(!['canais','filmes','series'].includes(view)) return reloadAll();
+  cache[view] = {categories:[], items:[], loaded:false, error:null};
+  cache[view].loading = true;
+  try{ await loadSectionData(view); } finally { cache[view].loading = false; }
+  refreshKidsCache(); loadView();
+};
 $('btnRefresh').onclick = reloadAll;
 $('btnSettings').onclick = renderSettingsModal;
 
